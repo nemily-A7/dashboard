@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MICA Center — Alertes Critiques</title>
+<script>
+const CIRCLE_CACHE = {};
+function mkCircle(col, r) {
+  const k = col+r; if(CIRCLE_CACHE[k]) return CIRCLE_CACHE[k];
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.fillStyle=col; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.5; ctx.stroke();
+  return CIRCLE_CACHE[k]=c;
+}
+function mkRing(col, r) {
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.globalAlpha=0.7; ctx.stroke();
+  return c;
+}
+window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/";
+</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Cesium.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   SYSTÈME DE DESIGN — Naval Command Dark · MICA Center v2.4.1
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-void:        #05070A;
+  --bg-base:        #0A0E14;
+  --bg-panel:       #0F141C;
+  --bg-elevated:    #151B26;
+  --bg-hover:       #1C2330;
+
+  --border-subtle:  #1F2733;
+  --border-default: #2A3441;
+  --border-strong:  #3A4555;
+
+  --text-primary:   #E6EDF5;
+  --text-secondary: #8B97A8;
+  --text-tertiary:  #5A6678;
+  --text-disabled:  #3D4757;
+
+  --accent-primary: #D4A24C;
+  --accent-cyan:    #4FC3DC;
+
+  --status-critical: #E5484D;
+  --status-warning:  #F5A623;
+  --status-ok:       #2EB872;
+  --status-dark:     #6E7B8E;
+
+  --glow-critical:  rgba(229,72,77,0.35);
+  --glow-cyan:      rgba(79,195,220,0.25);
+
+  --font-ui:   'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --fs-xs:   10px;
+  --fs-sm:   11px;
+  --fs-base: 13px;
+  --fs-md:   14px;
+  --fs-lg:   18px;
+  --fs-xl:   28px;
+
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-void); }
+body { font-family: var(--font-ui); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+
+/* Grain texture overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  opacity: .02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat; background-size: 200px 200px;
+}
+
+/* ── Globe ── */
+#globe-wrap { position: fixed; inset: 0; z-index: 0; }
+.cesium-widget, .cesium-widget canvas { width: 100% !important; height: 100% !important; outline: none !important; }
+.cesium-credit-container, .cesium-credit-logoContainer, .cesium-viewer-bottom { display: none !important; }
+#globe-wrap .cesium-viewer { width: 100%; height: 100%; }
+
+/* Scan line */
+.scan-line {
+  position: fixed; left: 0; right: 420px; height: 1px;
+  background: var(--accent-cyan); opacity: .06; z-index: 5;
+  animation: scan 8s linear infinite; pointer-events: none;
+}
+@media (max-width: 1440px) { .scan-line { right: 380px; } }
+
+/* ═══════════════════════════
+   TOP BAR — 56px
+═══════════════════════════ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: stretch;
+}
+.topbar::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #002395 33.3%, #FFFFFF 33.3% 66.6%, #ED2939 66.6%);
+}
+
+.tb-brand {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-logo {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--accent-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-sm);
+  color: var(--accent-primary); letter-spacing: .04em; flex-shrink: 0;
+}
+.tb-title-block { display: flex; flex-direction: column; gap: 2px; }
+.tb-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-primary); line-height: 1; }
+.tb-sub   { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); line-height: 1; }
+
+.tb-nav { display: flex; align-items: stretch; padding: 0 var(--space-4); flex: 1; }
+.tb-nav a {
+  display: flex; align-items: center; padding: 0 14px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); text-decoration: none;
+  position: relative; transition: color 120ms ease-out; white-space: nowrap;
+}
+.tb-nav a:hover  { color: var(--text-secondary); }
+.tb-nav a.active { color: var(--text-primary); }
+.tb-nav a.active::after {
+  content: ''; position: absolute; bottom: 0; left: 14px; right: 14px;
+  height: 2px; background: var(--accent-primary);
+}
+
+.tb-kpis { display: flex; align-items: stretch; border-left: 1px solid var(--border-subtle); margin-left: auto; flex-shrink: 0; }
+.tb-kpi {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); gap: 3px;
+}
+.tb-kpi-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-lg); line-height: 1; }
+.tb-kpi-lbl { font-family: var(--font-ui); font-weight: 500; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); line-height: 1; }
+
+.tb-status {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-4); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-status-label { font-family: var(--font-ui); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* WS dot — JS sets .ws-dot.ok / .ws-dot.err */
+.ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); flex-shrink: 0; transition: background .3s; }
+.ws-dot.ok  { background: var(--status-ok); animation: pulse-ok 2s ease-out infinite; }
+.ws-dot.err { background: var(--status-critical); animation: none; }
+
+.tb-classif { display: flex; align-items: center; padding: 0 var(--space-4); flex-shrink: 0; }
+.tb-classif-badge {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 4px 8px; border-radius: var(--radius-sm);
+}
+
+/* ═══════════════════════════
+   SIDEBAR DROITE
+═══════════════════════════ */
+.sidebar {
+  position: fixed; top: 56px; right: 0; bottom: 0; width: 420px; z-index: 90;
+  background: var(--bg-panel); border-left: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; overflow: hidden;
+  will-change: transform; contain: layout style;
+}
+@media (max-width: 1440px) { .sidebar { width: 380px; } }
+
+.sb-head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0; background: var(--bg-panel); z-index: 10;
+}
+.sb-head-row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.sb-head-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-sm); letter-spacing: .10em; text-transform: uppercase; color: var(--text-primary); }
+.sb-actions { display: flex; gap: var(--space-2); align-items: center; }
+.sb-btn {
+  font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 500;
+  letter-spacing: .08em; text-transform: uppercase;
+  background: none; border: none; color: var(--text-tertiary);
+  cursor: pointer; padding: 0; transition: color 120ms ease-out;
+}
+.sb-btn:hover { color: var(--text-secondary); }
+.sb-btn.muted {
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 3px var(--space-2); border-radius: var(--radius-sm);
+  transition: all 120ms ease-out;
+}
+.sb-btn.muted:hover { background: var(--status-warning); color: var(--bg-base); }
+#clear-btn:hover { color: var(--status-critical); }
+
+.sb-search-wrap { position: relative; }
+.sb-search-icon {
+  position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%);
+  color: var(--text-tertiary); pointer-events: none; display: flex; align-items: center;
+}
+#search-box {
+  width: 100%; height: 32px;
+  background: var(--bg-base); border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm); padding: 0 var(--space-3) 0 32px;
+  font-family: var(--font-ui); font-size: var(--fs-base); color: var(--text-primary);
+  outline: none; transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+#search-box::placeholder { color: var(--text-disabled); }
+#search-box:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px var(--glow-cyan); }
+
+.cards { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 10px; contain: strict; will-change: scroll-position; }
+.cards::-webkit-scrollbar { width: 6px; }
+.cards::-webkit-scrollbar-track { background: transparent; }
+.cards::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
+.cards::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+.empty-state { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-disabled); font-size: var(--fs-base); padding: var(--space-8); text-align: center; }
+
+/* ═══════════════════════════
+   CARTES D'ALERTE
+═══════════════════════════ */
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--status-critical);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) 18px;
+  cursor: pointer;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+  animation: card-in 200ms ease-out;
+}
+.card:hover { background: var(--bg-hover); border-color: var(--border-default); }
+
+.card.dark   { border-left-color: var(--status-dark);    border-color: rgba(110,123,142,.18); }
+.card.dark:hover  { border-color: rgba(110,123,142,.35); }
+.card.loiter { border-left-color: var(--status-warning); border-color: rgba(245,166,35,.18); }
+.card.loiter:hover { border-color: rgba(245,166,35,.35); }
+
+@keyframes flash { 0% { background: rgba(229,72,77,.08); } 100% { background: var(--bg-elevated); } }
+.card.flash { animation: flash 1.2s ease-out, card-in 200ms ease-out; }
+
+/* Header de carte */
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.card-name-wrap { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.card-flag { width: 21px; height: 14px; border-radius: 1px; border: 1px solid rgba(255,255,255,.10); object-fit: cover; flex-shrink: 0; vertical-align: middle; }
+.card-name { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-base); letter-spacing: .02em; text-transform: uppercase; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); flex-shrink: 0; margin-left: var(--space-2); }
+
+/* Méta */
+.card-meta { font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-tertiary); margin-bottom: 10px; line-height: 1.6; }
+.card-meta .sep  { margin: 0 5px; opacity: .45; }
+.card-meta .mono { font-family: var(--font-mono); color: var(--text-secondary); }
+
+/* Bandeau score */
+.card-score-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 14px; }
+.badge-criteria {
+  font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs);
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--status-critical); background: rgba(229,72,77,.12);
+  border: 1px solid rgba(229,72,77,.30);
+  padding: 3px var(--space-2); border-radius: var(--radius-sm); flex-shrink: 0;
+}
+.card.dark   .badge-criteria { color: var(--status-dark);    background: rgba(110,123,142,.12); border-color: rgba(110,123,142,.3); }
+.card.loiter .badge-criteria { color: var(--status-warning); background: rgba(245,166,35,.12);  border-color: rgba(245,166,35,.3); }
+.score-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-base); color: var(--status-critical); flex-shrink: 0; }
+.card.dark   .score-val { color: var(--status-dark); }
+.card.loiter .score-val { color: var(--status-warning); }
+.score-bar-wrap { flex: 1; max-width: 80px; height: 4px; background: var(--bg-base); border-radius: 2px; overflow: hidden; }
+.score-bar { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--status-warning), var(--status-critical)); }
+.card.dark   .score-bar { background: var(--status-dark); }
+.card.loiter .score-bar { background: var(--status-warning); }
+
+/* Critères */
+.criteria-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.crit-title-row { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: 6px; }
+.crit-num {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  background: var(--status-critical); color: var(--bg-base);
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-xs);
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.card.dark   .crit-num { background: var(--status-dark); }
+.card.loiter .crit-num { background: var(--status-warning); color: var(--bg-base); }
+.crit-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; color: var(--text-primary); line-height: 1.4; }
+.crit-body  { font-family: var(--font-ui); font-size: 12px; line-height: 18px; color: var(--text-secondary); padding-left: 26px; }
+.crit-body .mono { font-family: var(--font-mono); color: var(--text-primary); }
+
+/* Cause potentielle */
+.crit-cause {
+  border-left: 2px solid var(--border-strong);
+  padding: 6px 0 4px 10px;
+  margin: var(--space-2) 0 0 26px;
+}
+.cause-label { display: block; font-family: var(--font-ui); font-weight: 600; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 3px; }
+.cause-text  { font-family: var(--font-ui); font-size: var(--fs-sm); font-style: italic; color: var(--text-secondary); line-height: 1.5; }
+
+/* Pied de carte */
+.card-footer { margin-top: 14px; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.card-radio { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); line-height: 1.8; }
+.card-radio .val { color: var(--text-secondary); }
+.card-fp { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--accent-cyan); margin-top: 4px; line-height: 1.5; }
+
+/* ═══════════════════════════
+   OVERLAYS GLOBE
+═══════════════════════════ */
+.map-legend {
+  position: fixed; bottom: var(--space-5); right: 440px; z-index: 90;
+  width: 220px; background: var(--bg-panel);
+  border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  padding: var(--space-3) 14px;
+}
+@media (max-width: 1440px) { .map-legend { right: 400px; } }
+.legend-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.legend-row   { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 6px; }
+.legend-row:last-child { margin-bottom: 0; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-row span { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
+
+.op-feed {
+  position: fixed; bottom: var(--space-5); left: var(--space-5); z-index: 90;
+  width: 300px; background: var(--bg-panel);
+  border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  padding: var(--space-3) 14px;
+}
+.feed-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.feed-row   { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: 5px; min-width: 0; }
+.feed-row:last-child { margin-bottom: 0; }
+.feed-ts   { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent-cyan); flex-shrink: 0; }
+.feed-lvl  { font-family: var(--font-ui); font-weight: 600; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; flex-shrink: 0; }
+.feed-lvl.critical { color: var(--status-critical); }
+.feed-lvl.warning  { color: var(--status-warning); }
+.feed-name  { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.feed-mmsi  { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); flex-shrink: 0; }
+.feed-score { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 500; flex-shrink: 0; }
+
+/* Watermark */
+.sys-watermark {
+  position: fixed; bottom: var(--space-2); left: var(--space-3); z-index: 91;
+  font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);
+  letter-spacing: .04em; pointer-events: none;
+}
+
+/* ═══════════════════════════
+   MODALS
+═══════════════════════════ */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 9000; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: var(--bg-base); border: 1px solid var(--border-default); border-radius: var(--radius-lg); width: 700px; max-width: 96vw; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.modal-head h2 { font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); letter-spacing: .06em; text-transform: uppercase; }
+.modal-close { font-size: 1.2rem; background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-sm); font-family: var(--font-ui); transition: color 120ms; }
+.modal-close:hover { color: var(--text-primary); }
+.modal-body { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 7px; }
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-track { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
+.modal-body::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+.modal-count { font-size: var(--fs-sm); color: var(--text-tertiary); padding: 4px var(--space-4) var(--space-2); flex-shrink: 0; }
+
+.hf-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.hf-btn { font-size: var(--fs-xs); padding: 3px 10px; border-radius: var(--radius-sm); cursor: pointer; background: none; border: 1px solid var(--border-default); color: var(--text-tertiary); font-family: var(--font-ui); transition: all 120ms; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; }
+.hf-btn:hover { color: var(--text-primary); }
+.hf-btn.ar { background: rgba(229,72,77,.12);  color: var(--status-critical); border-color: rgba(229,72,77,.35); }
+.hf-btn.ao { background: rgba(245,166,35,.10); color: var(--status-warning);  border-color: rgba(245,166,35,.3); }
+.hf-btn.ad { background: rgba(110,123,142,.12);color: var(--status-dark);     border-color: rgba(110,123,142,.35); }
+.hf-btn.aa { background: rgba(79,195,220,.10); color: var(--accent-cyan);     border-color: rgba(79,195,220,.3); }
+.hf-btn.at { background: rgba(46,184,114,.10); color: var(--status-ok);       border-color: rgba(46,184,114,.3); }
+
+.hcard { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); border-left: 3px solid var(--status-critical); padding: 10px 12px; }
+.hcard.lvl-orange { border-left-color: var(--status-warning); }
+.hcard.lvl-dark   { border-left-color: var(--status-dark); }
+.hcard-top  { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+.hcard-name { font-weight: 600; color: var(--text-primary); font-size: var(--fs-sm); }
+.hcard-ts   { font-size: var(--fs-xs); color: var(--text-tertiary); font-family: var(--font-mono); }
+.hcard-meta { color: var(--text-tertiary); margin-bottom: 5px; font-size: var(--fs-xs); font-family: var(--font-mono); }
+.hcard-alerts { display: flex; flex-direction: column; gap: 2px; }
+.hcard-alert { font-size: var(--fs-xs); padding-left: 3px; color: var(--status-critical); }
+.hcard-alert.orange { color: var(--status-warning); }
+.hcard-alert.dark   { color: var(--status-dark); }
+
+.vessel-event { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); border-left: 3px solid var(--status-critical); padding: 10px 12px; }
+.vessel-event.lvl-orange { border-left-color: var(--status-warning); }
+.vessel-event.lvl-dark   { border-left-color: var(--status-dark); }
+.vessel-event-top   { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-tertiary); margin-bottom: 4px; font-family: var(--font-mono); }
+.vessel-event-alert { font-size: var(--fs-sm); color: var(--status-critical); }
+.vessel-event-alert.orange { color: var(--status-warning); }
+
+/* ═══════════════════════════
+   ANIMATIONS
+═══════════════════════════ */
+@keyframes pulse-ok {
+  0%   { box-shadow: 0 0 0 0 rgba(46,184,114,.5); }
+  70%  { box-shadow: 0 0 0 6px rgba(46,184,114,0); transform: scale(1.4); }
+  100% { box-shadow: 0 0 0 0 rgba(46,184,114,0); }
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes scan {
+  0%   { top: 56px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 1; }
+  100% { top: 100vh; opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div id="globe-wrap"></div>
+<div class="scan-line"></div>
+
+<!-- Légende niveau de menace -->
+<div class="map-legend">
+  <div class="legend-title">Niveau de menace</div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-critical);box-shadow:0 0 6px var(--glow-critical)"></div><span>Alerte rouge</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-warning);box-shadow:0 0 5px rgba(245,166,35,.4)"></div><span>Suspect</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-ok)"></div><span>Propre</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-dark)"></div><span>Dark shipping</span></div>
+</div>
+
+<!-- Fil opérationnel temps réel -->
+<div class="op-feed">
+  <div class="feed-title">Flux temps réel</div>
+  <div id="op-feed-rows"><div style="color:var(--text-disabled);font-size:var(--fs-xs)">En attente d'événements…</div></div>
+</div>
+
+<!-- Watermark système -->
+<div class="sys-watermark">MICA-CENTER v2.4.1 · BUILD 20260513 · UTC <span id="utc-clock">--:--:--</span></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">MN</div>
+    <div class="tb-title-block">
+      <div class="tb-title">Marine Nationale</div>
+      <div class="tb-sub">MICA Center · Alertes Critiques</div>
+    </div>
+  </div>
+  <nav class="tb-nav">
+    <a href="dashboard.html">Globe</a>
+    <a href="dashboard_suspects.html">Suspects</a>
+    <a href="dashboard_alertes.html" class="active">Alertes <span id="nav-badge" style="display:none;background:var(--status-critical);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:4px;vertical-align:middle">0</span></a>
+    <a href="dashboard_sts.html">STS</a>
+    <a href="dashboard_dark.html">Dark AIS</a>
+    <a href="stats.html">Stats</a>
+    <a href="dashboard_settings.html">Paramètres</a>
+  </nav>
+  <div class="tb-kpis">
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-critical)" id="s-total">0</div><div class="tb-kpi-lbl">Alertes</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--text-primary)" id="s-filtered">0</div><div class="tb-kpi-lbl">Reçus</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-primary)" id="s-max-alerts">0</div><div class="tb-kpi-lbl">Max critères</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-cyan)" id="s-rate">0</div><div class="tb-kpi-lbl">Msg/s</div></div>
+    <div class="tb-status">
+      <div class="ws-dot" id="ws-dot"></div>
+      <span class="tb-status-label" id="status">Connexion</span>
+    </div>
+    <div class="tb-classif">
+      <div class="tb-classif-badge">Diffusion Restreinte · Marine Nationale</div>
+    </div>
+  </div>
+</header>
+
+<!-- PANNEAU ALERTES CRITIQUES -->
+<aside class="sidebar">
+  <div class="sb-head">
+    <div class="sb-head-row1">
+      <span class="sb-head-title">Alertes Critiques</span>
+      <div class="sb-actions">
+        <button class="sb-btn" onclick="openHistory()">Historique</button>
+        <button class="sb-btn muted" id="mute-btn" onclick="toggleMute()">Muet</button>
+        <button class="sb-btn" id="clear-btn" onclick="clearCards()">Effacer</button>
+      </div>
+    </div>
+    <div class="sb-search-wrap">
+      <span class="sb-search-icon">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10 10L13 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <input id="search-box" type="text" placeholder="Filtrer par nom / MMSI…" oninput="filterCards(this.value)">
+    </div>
+  </div>
+  <div class="cards" id="cards">
+    <div class="empty-state" id="empty">En attente d'alertes critiques…</div>
+  </div>
+</aside>
+
+<!-- Modal fiche navire -->
+<div class="overlay" id="vessel-overlay" onclick="if(event.target===this)closeVessel()">
+  <div class="modal" style="width:660px">
+    <div class="modal-head">
+      <div>
+        <div id="vessel-title" style="font-size:1rem;font-weight:700;color:var(--text-primary)">—</div>
+        <div id="vessel-subtitle" style="font-size:var(--fs-sm);color:var(--text-tertiary);margin-top:2px">—</div>
+      </div>
+      <button class="modal-close" onclick="closeVessel()">×</button>
+    </div>
+    <div class="modal-body" id="vessel-body"></div>
+  </div>
+</div>
+
+<!-- Modal historique -->
+<div class="overlay" id="hist-overlay" onclick="if(event.target===this)closeHistory()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Historique des alertes</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="hf-row">
+          <button class="hf-btn aa" id="hf-all"    onclick="loadHistory('',_hs)">Tous</button>
+          <button class="hf-btn"    id="hf-red"    onclick="loadHistory('red',_hs)">Rouges</button>
+          <button class="hf-btn"    id="hf-orange" onclick="loadHistory('orange',_hs)">Suspects</button>
+          <button class="hf-btn"    id="hf-dark"   onclick="loadHistory('dark',_hs)">Dark</button>
+        </div>
+        <div class="hf-row">
+          <button class="hf-btn at" id="ht-1h"  onclick="loadHistory(_hl,3600)">1h</button>
+          <button class="hf-btn"    id="ht-6h"  onclick="loadHistory(_hl,21600)">6h</button>
+          <button class="hf-btn"    id="ht-24h" onclick="loadHistory(_hl,86400)">24h</button>
+          <button class="hf-btn"    id="ht-all" onclick="loadHistory(_hl,0)">Tout</button>
+        </div>
+        <button onclick="exportCsv()" style="font-size:var(--fs-xs);background:none;border:1px solid var(--border-default);color:var(--text-tertiary);padding:3px 9px;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-ui);letter-spacing:.06em;text-transform:uppercase;font-weight:500;transition:color 120ms">CSV</button>
+        <button class="modal-close" onclick="closeHistory()">×</button>
+      </div>
+    </div>
+    <div class="modal-count" id="hist-count">Chargement…</div>
+    <div class="modal-body" id="hist-body"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   MICA CENTER — Alertes Critiques · Logique métier
+══════════════════════════════════════════════════ */
+
+const CAUSES = {
+  HIGH_RISK_ZONE:        'Transit en zone de piraterie / trafic illicite connu. Escale non déclarée ou rendez-vous suspect.',
+  RADIO_CFO_EXCESSIF:    'Décalage de fréquence > 150 Hz. Oscillateur radio modifié ou MMSI potentiellement falsifié.',
+  RADIO_CFO_DERIVE:      'Dérive progressive du CFO. Équipement radio usé ou remplacé récemment.',
+  RADIO_SNR_DEGRADE:     'Rapport signal/bruit sous le seuil. Antenne défaillante ou brouillage AIS local.',
+  SPEED_IMPOSSIBLE:      'Vitesse physiquement impossible pour ce type de navire. Signal AIS probablement falsifié.',
+  SANCTION_SANCTION:     'Entité sous sanctions internationales (Iran, RPDC, Russie…). Contournement d\'embargo possible.',
+  SANCTION_PSC_DETAINED: 'Navire détenu par Port State Control. Défaillances de sécurité répertoriées.',
+  NULL_ISLAND:           'Position rapportée à (0°, 0°). GPS défaillant ou coordonnées délibérément falsifiées.',
+  STS_DETECTED:          'Deux navires côte à côte > 30 min. Transfert illicite de carburant ou de cargaison.',
+  LOITERING_ZONE:        'Stationnaire > 2h en zone restreinte. Attente d\'un rendez-vous non déclaré.',
+  DARK_SHIPPING:         'Coupure AIS > 30 min en zone ouverte. Dissimulation volontaire de position ou de transfert.',
+  WATCHLIST_HIT:         'MMSI/IMO présent sur liste de surveillance Marine Nationale. Cible à surveiller en priorité.',
+  FLAG_MISMATCH:         'Pavillon incohérent avec la plage MMSI attribuée. Changement frauduleux de pavillon probable.',
+  POSITION_JUMP:         'Saut de position > 100 km/min. Spoofing GPS ou erreur de transponder.',
+  SPEED_ANOMALY:         'Vitesse anormale pour la catégorie déclarée. Données AIS suspectes.',
+  DARK_REAPPEARANCE:     'Réapparition après silence + déplacement important. Transfert STS sous couverture suspecté.',
+};
+
+/* Globe */
+const MAX_SHIPS = 3000, REFRESH_MS = 350, MAX_AGE_S = 600;
+const ships  = new Map();
+const darkSet = new Set();
+let viewer=null, billboards=null, ringsBC=null, mapReady=false, dirty=false, rafPending=false;
+
+const COL = { red:'#E5484D', orange:'#F5A623', green:'#2EB872', dark:'#6E7B8E' };
+function shipCol(d) {
+  if (d.alert_level === 'red')    return COL.red;
+  if (d.alert_level === 'orange') return COL.orange;
+  if (darkSet.has(String(d.mmsi))) return COL.dark;
+  return COL.green;
+}
+
+function initGlobe() {
+  viewer = new Cesium.Viewer('globe-wrap', {
+    terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+    baseLayerPicker:false, animation:false, timeline:false,
+    fullscreenButton:false, geocoder:false, homeButton:false,
+    sceneModePicker:false, navigationHelpButton:false,
+    infoBox:false, selectionIndicator:false,
+    creditContainer: document.createElement('div')
+  });
+  viewer.imageryLayers.removeAll();
+  viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: 'https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key=Y19Z8VyJecyhEn49J1TC',
+    maximumLevel: 20,
+    credit: 'MapTiler'
+  }));
+  const sc = viewer.scene;
+  sc.backgroundColor = Cesium.Color.fromCssColorString('#000008');
+  sc.skyAtmosphere.show = true;
+  sc.sun.show = false; sc.moon.show = false;
+  sc.globe.enableLighting = false;
+  sc.globe.baseColor = Cesium.Color.fromCssColorString('#000010');
+  sc.globe.showGroundAtmosphere = true;
+  sc.skyAtmosphere.atmosphereLightIntensity = 5.0;
+  viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(5, 20, 22000000)});
+  billboards = sc.primitives.add(new Cesium.BillboardCollection());
+  ringsBC    = sc.primitives.add(new Cesium.BillboardCollection());
+
+  /* requestRenderMode — ne rend que si la scène change, économie CPU/GPU majeure */
+  sc.requestRenderMode = true;
+  sc.maximumRenderTimeChange = Infinity;
+
+  /* Tooltip hover */
+  const tip = document.createElement('div');
+  tip.style.cssText = 'display:none;position:fixed;pointer-events:none;z-index:9999;';
+  document.body.appendChild(tip);
+  const mh = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  mh.setInputAction(mv => {
+    const p = sc.pick(mv.endPosition);
+    if (Cesium.defined(p) && p.id) {
+      const hd = ships.get(String(p.id));
+      if (hd) {
+        const col = shipCol(hd);
+        tip.innerHTML = `<div style="background:rgba(10,14,20,.97);border:1px solid var(--border-default);border-radius:6px;padding:8px 12px;font-family:'Inter',sans-serif;font-size:12px;color:#E6EDF5;min-width:180px;box-shadow:0 4px 24px rgba(0,0,0,.6)"><b style="color:${col};font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em">${hd.name||'MMSI '+hd.mmsi}</b><br><span style="color:#5A6678">${hd.type||'Unknown'} &middot; ${hd.country||''}</span><br><span style="color:#5A6678;font-family:'JetBrains Mono',monospace">SOG ${hd.speed||0} kt &middot; Score <b style="color:${col}">${hd.risk_score||0}/10</b></span></div>`;
+        tip.style.display = 'block';
+        tip.style.left = (mv.endPosition.x+15) + 'px';
+        tip.style.top  = (mv.endPosition.y-10) + 'px';
+        sc.canvas.style.cursor = 'pointer'; return;
+      }
+    }
+    tip.style.display = 'none'; sc.canvas.style.cursor = '';
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+  /* Clic */
+  const ch = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  ch.setInputAction(mv => {
+    const p = sc.pick(mv.position);
+    if (!Cesium.defined(p) || !p.id) return;
+    const d = ships.get(String(p.id));
+    if (!d) return;
+    flyTo(d.lat ?? d.last_lat, d.lon ?? d.last_lon);
+    showClickDetail(d);
+  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+  /* Listener unique — rings + auto-rotation fusionnés, Color réutilisée, UNIT_Z caché */
+  const UNIT_Z    = Cesium.Cartesian3.UNIT_Z;
+  const ringColor = new Cesium.Color(1, 1, 1, 0.85);
+  let rp = 0, autoRot = true, rotTmr;
+
+  sc.canvas.addEventListener('mousedown', () => {
+    autoRot = false; clearTimeout(rotTmr);
+    rotTmr = setTimeout(() => { autoRot = true; }, 12000);
+  });
+
+  viewer.clock.onTick.addEventListener(() => {
+    let needsRender = false;
+
+    if (ringsBC.length > 0) {
+      rp = (rp + 0.8) % 100;
+      const sc2 = 1 + rp * 0.015;
+      ringColor.alpha = 0.85 * (1 - rp / 100);
+      for (let i = 0; i < ringsBC.length; i++) {
+        const b = ringsBC.get(i);
+        b.scale = sc2;
+        b.color = ringColor;
+      }
+      needsRender = true;
+    }
+
+    if (autoRot && viewer.camera.positionCartographic.height > 4000000) {
+      sc.camera.rotate(UNIT_Z, -0.00012);
+      needsRender = true;
+    }
+
+    if (needsRender) sc.requestRender();
+  });
+
+  mapReady = true; if (dirty) renderGlobe();
+}
+
+const NEAR_FAR = new Cesium.NearFarScalar(500000, 2, 18000000, 0.5);
+let lastPoolKey = '';
+
+function scheduleRender() {
+  dirty = true; if (rafPending) return; rafPending = true;
+  setTimeout(() => { rafPending = false; if (!dirty) return; dirty = false; renderGlobe(); }, REFRESH_MS);
+}
+function renderGlobe() {
+  if (!mapReady || !billboards) { dirty = true; return; }
+  const now = Date.now()/1000;
+  /* Globe alertes : uniquement les navires rouge sans dark shipping */
+  const pool = [...ships.values()].filter(d =>
+    d.lat != null && d.lon != null &&
+    (now - (d.ts_epoch||0)) < MAX_AGE_S &&
+    d.alert_level === 'red'
+  );
+
+  /* Évite de rebuilder si rien n'a changé */
+  const key = pool.map(d => d.mmsi + d.alert_level + Math.round(d.lat*10) + Math.round(d.lon*10)).join('|');
+  if (key === lastPoolKey) return;
+  lastPoolKey = key;
+
+  billboards.removeAll(); ringsBC.removeAll();
+  pool.forEach(d => {
+    const col = shipCol(d), r = d.alert_level==='red' ? 9 : d.alert_level==='orange' ? 7 : 5;
+    billboards.add({position:Cesium.Cartesian3.fromDegrees(d.lon,d.lat,200),image:mkCircle(col,r),width:r*2+4,height:r*2+4,id:String(d.mmsi),scaleByDistance:NEAR_FAR});
+  });
+  pool.filter(d => d.alert_level==='red').slice(0,30).forEach(d => {
+    ringsBC.add({position:Cesium.Cartesian3.fromDegrees(d.lon,d.lat,200),image:mkRing('#E5484D',14),width:32,height:32,id:String(d.mmsi),scaleByDistance:NEAR_FAR});
+  });
+  if (viewer) viewer.scene.requestRender();
+}
+
+function flyTo(lat, lon) {
+  if (!viewer) return;
+  viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 600000), duration: 1.2 });
+}
+
+/* ── Pavillon SVG depuis emoji ── */
+function flagImg(emoji) {
+  if (!emoji || !emoji.trim()) return '';
+  const chars = [...emoji.trim()];
+  if (chars.length >= 2) {
+    try {
+      const c1 = chars[0].codePointAt(0) - 0x1F1A5;
+      const c2 = chars[1].codePointAt(0) - 0x1F1A5;
+      if (c1 >= 1 && c1 <= 26 && c2 >= 1 && c2 <= 26) {
+        const cc = String.fromCharCode(c1+64, c2+64).toLowerCase();
+        return `<img src="https://flagcdn.com/w20/${cc}.png" class="card-flag" alt="${cc}">`;
+      }
+    } catch(e) {}
+  }
+  return `<span style="font-size:12px;margin-right:2px;flex-shrink:0">${emoji}</span>`;
+}
+
+/* ── Cards DOM ── */
+let total=0, filtered=0, maxAlerts=0, msgCount=0;
+let muted = true;
+
+function causeLine(code) {
+  const txt = CAUSES[code];
+  return txt ? `<div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${txt}</span></div>` : '';
+}
+
+function addCard(d) {
+  document.getElementById('empty').style.display = 'none';
+  const n   = d.alert_details.length;
+  const pct = Math.round((d.risk_score||0) / 10 * 100);
+  const alertsHtml = d.alert_details.map((al, i) => `
+    <div class="criterion">
+      <div class="crit-title-row">
+        <div class="crit-num">${i+1}</div>
+        <div class="crit-title">${al.label}</div>
+      </div>
+      <div class="crit-body">${al.detail}</div>
+      ${causeLine(al.code)}
+    </div>`).join('');
+  const card = document.createElement('div');
+  card.className = 'card flash';
+  card.innerHTML = `
+    <div class="card-header">
+      <div class="card-name-wrap">
+        ${flagImg(d.flag)}
+        <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${(d.flag||'')} ${d.name}')" style="cursor:pointer">${d.name}</span>
+      </div>
+      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+    </div>
+    <div class="card-meta">
+      <span class="mono">${d.mmsi}</span><span class="sep">·</span>
+      <span>${d.country||''}</span><span class="sep">·</span>
+      <span>${d.type}</span><span class="sep">·</span>
+      <span class="mono">${d.speed} kt</span><span class="sep">·</span>
+      <span class="mono">${d.lat.toFixed(2)}°, ${d.lon.toFixed(2)}°</span>
+    </div>
+    <div class="card-score-row">
+      <span class="badge-criteria">${n} CRITÈRE${n>1?'S':''}</span>
+      <span class="score-val">${(d.risk_score||0).toFixed(1)}/10</span>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="criteria-list">${alertsHtml}</div>
+    <div class="card-footer">
+      <div class="card-radio">
+        <span>Ch${d.channel}</span> <span class="val">${d.freq.toFixed(3)} MHz</span>
+        &nbsp;·&nbsp; <span>RSSI</span> <span class="val">${d.rssi_dbm} dBm</span>
+        &nbsp;·&nbsp; <span>SNR</span> <span class="val">${d.snr} dB</span>
+        &nbsp;·&nbsp; <span>CFO</span> <span class="val">${d.cfo_hz>0?'+':''}${d.cfo_hz} Hz</span>
+        &nbsp;·&nbsp; <span class="val">${d.power} W</span>
+      </div>
+      <div class="card-fp">Empreinte : ${d.fp_count>1?`Revu ${d.fp_count}× depuis ${d.fp_first_seen} · dérive CFO ${d.fp_cfo_drift} Hz`:`1re détection · CFO ${d.fp_cfo_ref>0?'+':''}${d.fp_cfo_ref} Hz`}</div>
+    </div>`;
+  card.onclick = () => flyTo(d.lat, d.lon);
+  insertCard(card);
+}
+
+function addDarkCard(d) {
+  document.getElementById('empty').style.display = 'none';
+  const pct = Math.round((d.risk_score||4.0) / 10 * 100);
+  const card = document.createElement('div');
+  card.className = 'card dark flash';
+  card.innerHTML = `
+    <div class="card-header">
+      <div class="card-name-wrap">
+        ${flagImg(d.flag)}
+        <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${d.name}')" style="cursor:pointer;color:var(--text-secondary)">${d.name}</span>
+      </div>
+      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+    </div>
+    <div class="card-meta">
+      <span class="mono">${d.mmsi}</span><span class="sep">·</span>
+      <span>${d.country||''}</span><span class="sep">·</span>
+      <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
+    </div>
+    <div class="card-score-row">
+      <span class="badge-criteria">AIS coupé ${d.minutes_silent} min</span>
+      <span class="score-val">${(d.risk_score||4.0).toFixed(1)}/10</span>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="criteria-list">
+      <div class="criterion">
+        <div class="crit-title-row">
+          <div class="crit-num">!</div>
+          <div class="crit-title">${d.alert_details[0].label}</div>
+        </div>
+        <div class="crit-body">${d.alert_details[0].detail}</div>
+        <div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${CAUSES['DARK_SHIPPING']||''}</span></div>
+      </div>
+    </div>`;
+  card.onclick = () => flyTo(d.last_lat, d.last_lon);
+  insertCard(card);
+}
+
+function addLoiteringCard(d) {
+  document.getElementById('empty').style.display = 'none';
+  const pct = Math.round((d.risk_score||3.0) / 10 * 100);
+  const card = document.createElement('div');
+  card.className = 'card loiter flash';
+  card.innerHTML = `
+    <div class="card-header">
+      <div class="card-name-wrap">
+        ${flagImg(d.flag)}
+        <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${d.name}')" style="cursor:pointer;color:var(--status-warning)">${d.name}</span>
+      </div>
+      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+    </div>
+    <div class="card-meta">
+      <span class="mono">${d.mmsi}</span><span class="sep">·</span>
+      <span>${d.country||''}</span><span class="sep">·</span>
+      <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
+    </div>
+    <div class="card-score-row">
+      <span class="badge-criteria">${d.duration_min} min / ${d.radius_km} km</span>
+      <span class="score-val">${(d.risk_score||3.0).toFixed(1)}/10</span>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="criteria-list">
+      <div class="criterion">
+        <div class="crit-title-row">
+          <div class="crit-num">!</div>
+          <div class="crit-title">${d.alert_details[0].label}</div>
+        </div>
+        <div class="crit-body">${d.alert_details[0].detail}</div>
+        <div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${CAUSES['LOITERING_ZONE']||''}</span></div>
+      </div>
+    </div>`;
+  card.onclick = () => flyTo(d.last_lat, d.last_lon);
+  insertCard(card);
+}
+
+function insertCard(card) {
+  const c = document.getElementById('cards');
+  c.insertBefore(card, c.firstChild);
+  while (c.children.length > 61) c.removeChild(c.lastChild);
+}
+
+function clearCards() {
+  document.getElementById('cards').innerHTML = '<div class="empty-state" id="empty">En attente d\'alertes critiques…</div>';
+}
+let filterTimer;
+function filterCards(q) {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(() => {
+    const ql = q.toLowerCase().trim();
+    document.querySelectorAll('#cards .card').forEach(c => {
+      c.style.display = (!ql || c.textContent.toLowerCase().includes(ql)) ? '' : 'none';
+    });
+  }, 120);
+}
+
+/* ── Audio ── */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('mute-btn');
+  btn.textContent = muted ? 'Muet' : 'Son';
+  btn.className = muted ? 'sb-btn muted' : 'sb-btn';
+}
+function beep(f=880, dur=0.2, vol=0.4) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = f; g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  } catch(e) {}
+}
+
+/* ── Fil opérationnel ── */
+const feedBuf = [];
+function updateFeed(d) {
+  const n = new Date();
+  const ts = String(n.getUTCHours()).padStart(2,'0')+':'+String(n.getUTCMinutes()).padStart(2,'0')+':'+String(n.getUTCSeconds()).padStart(2,'0');
+  const lvl = d.alert_level==='red' ? 'critical' : 'warning';
+  feedBuf.unshift({ts, lvl, name: d.name||'—', mmsi: d.mmsi, score: (d.risk_score||0).toFixed(1)});
+  if (feedBuf.length > 4) feedBuf.pop();
+  const el = document.getElementById('op-feed-rows');
+  if (!el) return;
+  el.innerHTML = feedBuf.map(e => `
+    <div class="feed-row">
+      <span class="feed-ts">${e.ts}</span>
+      <span class="feed-lvl ${e.lvl}">${e.lvl==='critical'?'Alerte':'Suspect'}</span>
+      <span class="feed-name">${e.name}</span>
+      <span class="feed-mmsi">${e.mmsi}</span>
+      <span class="feed-score" style="color:var(--${e.lvl==='critical'?'status-critical':'status-warning'})">${e.score}</span>
+    </div>`).join('');
+}
+
+/* ── WS ── */
+function connect() {
+  const ws = new WebSocket('ws://localhost:8765');
+  const dot = document.getElementById('ws-dot'), lbl = document.getElementById('status');
+  ws.onopen  = () => { dot.className='ws-dot ok'; lbl.textContent='En ligne'; };
+  ws.onclose = () => { dot.className='ws-dot err'; lbl.textContent='Reconnexion…'; setTimeout(connect, 3000); };
+  ws.onmessage = ({data}) => {
+    const d = JSON.parse(data);
+    filtered++; msgCount++;
+
+    /* Globe de l'onglet Alertes : uniquement navires rouge, sans dark shipping */
+    const DARK_CODES = new Set(['DARK_SHIPPING','DARK_REAPPEARANCE','LOITERING_ZONE']);
+    const isRed = d.alert_level === 'red';
+    const isDarkEvent = d.event_type === 'dark_shipping' || d.event_type === 'loitering';
+    const isAllDark = d.alert_details && d.alert_details.length > 0 && d.alert_details.every(a => DARK_CODES.has(a.code));
+    const isStsOnly = d.event_type === 'sts' || (d.alert_details && d.alert_details.every(a => a.code === 'STS_DETECTED'));
+    if (isRed && !isDarkEvent && !isAllDark && !isStsOnly && d.lat && d.lon) {
+      ships.set(String(d.mmsi), d);
+      if (ships.size > MAX_SHIPS) {
+        const oldest = [...ships.entries()].sort((a,b) => (a[1].ts_epoch||0)-(b[1].ts_epoch||0));
+        for (let i = 0; i < oldest.length - MAX_SHIPS; i++) ships.delete(oldest[i][0]);
+      }
+    } else { ships.delete(String(d.mmsi)); }
+    scheduleRender();
+
+    if (document.hidden && d.alert_level==='red') {
+      const b = document.getElementById('nav-badge');
+      b.style.display = 'inline-block';
+      b.textContent = parseInt(b.textContent||'0') + 1;
+    }
+
+    /* Filtres d'exclusion — ces événements vont dans leurs onglets dédiés */
+    if (isDarkEvent) return;
+    if (isStsOnly)   return;
+    if (isAllDark)   return;
+    if (d.alert_level !== 'red') return;
+    if (d.suppress_card) return;
+
+    beep(660, 0.25, 0.45);
+    if (d.alert_details.some(a=>a.code==='WATCHLIST_HIT'))
+      pushNotif('CIBLE WATCHLIST', `${d.flag||''} ${d.name} (${d.mmsi})`);
+    total++;
+    const n = d.alert_details.length;
+    if (n > maxAlerts) { maxAlerts=n; document.getElementById('s-max-alerts').textContent=maxAlerts; }
+    updateKpis(); addCard(d); updateFeed(d);
+  };
+}
+function updateKpis() {
+  document.getElementById('s-total').textContent    = total;
+  document.getElementById('s-filtered').textContent = filtered;
+}
+setInterval(() => { document.getElementById('s-rate').textContent = msgCount; msgCount = 0; }, 1000);
+setInterval(() => { document.querySelectorAll('.card-time[data-epoch]').forEach(el => el.textContent = timeAgo(+el.dataset.epoch)); }, 30000);
+
+/* Horloge UTC */
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('utc-clock').textContent =
+    String(n.getUTCHours()).padStart(2,'0') + ':' +
+    String(n.getUTCMinutes()).padStart(2,'0') + ':' +
+    String(n.getUTCSeconds()).padStart(2,'0') + ' UTC';
+}, 1000);
+
+/* ── Push notif ── */
+if ('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+function pushNotif(title, body) {
+  if (!('Notification' in window) || Notification.permission!=='granted') return;
+  try { new Notification(title, {body}); } catch(e) {}
+}
+
+/* ── Time ── */
+function timeAgo(epoch) {
+  if (!epoch) return '';
+  const d = Math.floor(Date.now()/1000 - epoch);
+  if (d < 60)   return `il y a ${d}s`;
+  if (d < 3600) return `il y a ${Math.floor(d/60)} min`;
+  return `il y a ${Math.floor(d/3600)}h`;
+}
+
+/* ── Fiche navire ── */
+function openVessel(mmsi, title) {
+  document.getElementById('vessel-title').textContent = title;
+  document.getElementById('vessel-subtitle').textContent = `MMSI ${mmsi} — chargement…`;
+  document.getElementById('vessel-body').innerHTML = '';
+  document.getElementById('vessel-overlay').classList.add('open');
+  fetch(`/api/vessel/${mmsi}`).then(r=>r.json()).then(rows => {
+    document.getElementById('vessel-subtitle').textContent = `MMSI ${mmsi} — ${rows.length} détection(s)`;
+    const body = document.getElementById('vessel-body');
+    if (!rows.length) { body.innerHTML='<div style="color:var(--text-tertiary);text-align:center;padding:24px">Aucune détection en base</div>'; return; }
+    for (const r of rows) {
+      const lc = r.alert_level==='orange'?'lvl-orange':r.alert_level==='dark'?'lvl-dark':'';
+      const ac = r.alert_level==='orange'?'orange':'';
+      const details = r.alert_details_json||[];
+      const ah = details.length ? details.map(a=>`<div class="vessel-event-alert ${ac}">${a.label}</div>`).join('') : r.alerts_json.map(a=>`<div class="vessel-event-alert ${ac}">${a}</div>`).join('');
+      const pos = (r.lat&&r.lon) ? `${parseFloat(r.lat).toFixed(2)}°, ${parseFloat(r.lon).toFixed(2)}°` : '—';
+      const div = document.createElement('div'); div.className=`vessel-event ${lc}`;
+      div.innerHTML = `<div class="vessel-event-top"><span>${r.ts}</span><span>${pos}</span></div><div>${ah}</div>`;
+      body.appendChild(div);
+    }
+  }).catch(() => { document.getElementById('vessel-subtitle').textContent='Erreur de chargement'; });
+}
+function closeVessel() { document.getElementById('vessel-overlay').classList.remove('open'); }
+
+/* ── Historique ── */
+let _hl='', _hs=3600, _histData=[];
+function openHistory()  { document.getElementById('hist-overlay').classList.add('open'); loadHistory('',3600); }
+function closeHistory() { document.getElementById('hist-overlay').classList.remove('open'); }
+async function loadHistory(level, since) {
+  if (since===undefined) since=_hs; _hl=level; _hs=since;
+  ['all','red','orange','dark'].forEach(k => {
+    const b = document.getElementById('hf-'+k); b.className='hf-btn';
+    if ((k==='all'&&!level)||k===level) b.className += ' a'+(k==='all'?'a':k==='red'?'r':k==='orange'?'o':'d');
+  });
+  [['1h',3600],['6h',21600],['24h',86400],['all',0]].forEach(([k,s]) => {
+    const b = document.getElementById('ht-'+k); b.className='hf-btn'+(since===s?' at':'');
+  });
+  document.getElementById('hist-count').textContent='Chargement…';
+  document.getElementById('hist-body').innerHTML='';
+  try {
+    const rows = await fetch(`/api/history?limit=200${level?'&level='+level:''}${since?'&since='+since:''}`).then(r=>r.json());
+    _histData = rows;
+    document.getElementById('hist-count').textContent = `${rows.length} événement(s) — du plus récent au plus ancien`;
+    if (!rows.length) { document.getElementById('hist-body').innerHTML='<div style="color:var(--text-tertiary);text-align:center;padding:32px">Aucun événement enregistré</div>'; return; }
+    const body = document.getElementById('hist-body');
+    for (const r of rows) {
+      const lc = r.alert_level==='dark'?'lvl-dark':r.alert_level==='orange'?'lvl-orange':'';
+      const ac = r.alert_level==='dark'?'dark':r.alert_level==='orange'?'orange':'red';
+      const details = r.alert_details_json||[];
+      const ah = details.length ? details.map(a=>`<div class="hcard-alert ${ac}">${a.label}</div>`).join('') : r.alerts_json.map(a=>`<div class="hcard-alert ${ac}">${a}</div>`).join('');
+      const ll = (r.lat&&r.lon) ? `${parseFloat(r.lat).toFixed(2)}°, ${parseFloat(r.lon).toFixed(2)}°` : '';
+      const div = document.createElement('div'); div.className=`hcard ${lc}`;
+      div.innerHTML = `<div class="hcard-top"><span class="hcard-name">${r.name||'MMSI '+r.mmsi}</span><span class="hcard-ts">${r.ts}</span></div><div class="hcard-meta">${r.mmsi}${ll?' · '+ll:''}</div><div class="hcard-alerts">${ah}</div>`;
+      body.appendChild(div);
+    }
+  } catch(e) { document.getElementById('hist-count').textContent='Erreur de chargement'; }
+}
+function exportCsv() {
+  if (!_histData.length) return;
+  const h = ['id','mmsi','name','alert_level','alert_codes','lat','lon','ts'];
+  const l = [h.join(','), ..._histData.map(r=>h.map(k=>{const v=Array.isArray(r[k])?r[k].join('|'):(r[k]??'');return`"${String(v).replace(/"/g,'""')}"`;}).join(','))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([l.join('\n')], {type:'text/csv;charset=utf-8;'}));
+  a.download = `ais_alertes_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+/* ── Détail clic globe ── */
+function showClickDetail(d) {
+  if (!d) return;
+  const lat = d.lat ?? d.last_lat ?? 0;
+  const lon = d.lon ?? d.last_lon ?? 0;
+  document.getElementById('cd-title').textContent = (d.flag||'') + ' ' + (d.name||'MMSI '+d.mmsi);
+  const score = d.risk_score || 0;
+  const sc = score>=6 ? 'var(--status-critical)' : score>=3 ? 'var(--status-warning)' : 'var(--status-ok)';
+  let h = '';
+  h += `<div style="font-size:var(--fs-xs);color:var(--text-tertiary);font-family:var(--font-mono);margin-bottom:2px">${d.mmsi} · ${d.country||''} · ${d.type||'?'} · ${d.speed||'?'} kt</div>`;
+  h += `<div style="font-size:var(--fs-xs);color:var(--text-tertiary);font-family:var(--font-mono);margin-bottom:10px">${lat.toFixed(4)}°, ${lon.toFixed(4)}°</div>`;
+  h += `<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;background:var(--bg-elevated);border-radius:var(--radius-sm);border:1px solid var(--border-subtle)">
+    <span style="font-size:9px;color:var(--text-tertiary);letter-spacing:.10em;text-transform:uppercase;flex-shrink:0">Score risque</span>
+    <span style="font-size:1rem;font-weight:700;color:${sc};font-family:var(--font-mono)">${score}/10</span>
+    <div style="flex:1;height:4px;background:var(--bg-base);border-radius:2px;overflow:hidden"><div style="width:${score*10}%;height:100%;background:${sc};border-radius:2px"></div></div>
+  </div>`;
+  if (d.event_type==='dark_shipping') {
+    h += `<div class="criterion"><div class="crit-title-row"><div class="crit-num" style="background:var(--status-dark)">!</div><div class="crit-title">AIS COUPÉ — ${d.minutes_silent} min sans signal</div></div><div class="crit-body">${(d.alert_details&&d.alert_details[0]&&d.alert_details[0].detail)||'Signal AIS interrompu'}</div>${causeLine('DARK_SHIPPING')}</div>`;
+  } else if (d.event_type==='loitering') {
+    h += `<div class="criterion"><div class="crit-title-row"><div class="crit-num" style="background:var(--status-warning)">!</div><div class="crit-title">LOITERING — ${d.duration_min} min / ${d.radius_km} km</div></div><div class="crit-body">${(d.alert_details&&d.alert_details[0]&&d.alert_details[0].detail)||''}</div>${causeLine('LOITERING_ZONE')}</div>`;
+  } else if (d.alert_details && d.alert_details.length) {
+    d.alert_details.forEach((al, i) => {
+      h += `<div class="criterion"><div class="crit-title-row"><div class="crit-num">${i+1}</div><div class="crit-title">${al.label}</div></div><div class="crit-body">${al.detail}</div>${causeLine(al.code)}</div>`;
+    });
+  }
+  if (d.channel && d.freq && d.freq.toFixed) {
+    h += `<div class="card-footer" style="margin-top:8px"><div class="card-radio"><span>Ch${d.channel}</span> <span class="val">${d.freq.toFixed(3)} MHz</span> &nbsp;·&nbsp; <span>RSSI</span> <span class="val">${d.rssi_dbm} dBm</span> &nbsp;·&nbsp; <span>SNR</span> <span class="val">${d.snr} dB</span> &nbsp;·&nbsp; <span>CFO</span> <span class="val">${d.cfo_hz>0?'+':''}${d.cfo_hz} Hz</span> &nbsp;·&nbsp; <span class="val">${d.power} W</span></div>${d.fp_count?`<div class="card-fp">Empreinte : ${d.fp_count>1?`Revu ${d.fp_count}× · dérive CFO ${d.fp_cfo_drift} Hz`:`1re détection · CFO ${d.fp_cfo_ref>0?'+':''}${d.fp_cfo_ref} Hz`}</div>`:''}</div>`;
+  }
+  h += `<button onclick="openVessel(${d.mmsi},'${(d.flag||'')} ${(d.name||'MMSI '+d.mmsi).replace(/'/g,'')}');closeCd()" style="margin-top:8px;width:100%;padding:8px;background:rgba(79,195,220,.10);border:1px solid rgba(79,195,220,.30);border-radius:var(--radius-sm);color:var(--accent-cyan);font-family:var(--font-ui);font-size:var(--fs-xs);font-weight:600;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;transition:all 120ms" onmouseover="this.style.background='rgba(79,195,220,.18)'" onmouseout="this.style.background='rgba(79,195,220,.10)'">Voir fiche complète (historique)</button>`;
+  document.getElementById('cd-body').innerHTML = h;
+  document.getElementById('cd-overlay').style.display = 'flex';
+}
+function closeCd() { document.getElementById('cd-overlay').style.display = 'none'; }
+
+/* ── Boot ── */
+initGlobe();
+connect();
+</script>
+
+<!-- Modal détail clic globe -->
+<div id="cd-overlay" onclick="if(event.target===this)closeCd()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9500;align-items:flex-start;justify-content:center;padding-top:70px">
+  <div id="cd-modal" style="background:var(--bg-panel);border:1px solid var(--border-default);border-radius:var(--radius-lg);width:520px;max-width:96vw;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 60px rgba(0,0,0,.7)">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border-subtle);flex-shrink:0">
+      <div id="cd-title" style="font-size:var(--fs-md);font-weight:700;color:var(--text-primary);font-family:var(--font-ui);text-transform:uppercase;letter-spacing:.04em"></div>
+      <button onclick="closeCd()" class="modal-close">×</button>
+    </div>
+    <div id="cd-body" style="overflow-y:auto;padding:var(--space-3);display:flex;flex-direction:column;gap:7px"></div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MICA Center — Globe AIS</title>
+<script>
+const CIRCLE_CACHE = {};
+function mkCircle(col, r) {
+  const k = col+r; if(CIRCLE_CACHE[k]) return CIRCLE_CACHE[k];
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.fillStyle=col; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.5; ctx.stroke();
+  return CIRCLE_CACHE[k]=c;
+}
+function mkRing(col, r) {
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.globalAlpha=0.7; ctx.stroke();
+  return c;
+}
+window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/";
+</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Cesium.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   SYSTÈME DE DESIGN — Naval Command Dark · MICA Center v2.4.1
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-void:        #05070A;
+  --bg-base:        #0A0E14;
+  --bg-panel:       #0F141C;
+  --bg-elevated:    #151B26;
+  --bg-hover:       #1C2330;
+
+  --border-subtle:  #1F2733;
+  --border-default: #2A3441;
+  --border-strong:  #3A4555;
+
+  --text-primary:   #E6EDF5;
+  --text-secondary: #8B97A8;
+  --text-tertiary:  #5A6678;
+  --text-disabled:  #3D4757;
+
+  --accent-primary: #D4A24C;
+  --accent-cyan:    #4FC3DC;
+
+  --status-critical: #E5484D;
+  --status-warning:  #F5A623;
+  --status-ok:       #2EB872;
+  --status-dark:     #6E7B8E;
+
+  --glow-critical:  rgba(229,72,77,0.35);
+  --glow-warning:   rgba(245,166,35,0.35);
+  --glow-cyan:      rgba(79,195,220,0.25);
+
+  --font-ui:   'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --fs-xs:   10px;
+  --fs-sm:   11px;
+  --fs-base: 13px;
+  --fs-md:   14px;
+  --fs-lg:   18px;
+
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-void); }
+body { font-family: var(--font-ui); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  opacity: .02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat; background-size: 200px 200px;
+}
+
+#globe-wrap { position: fixed; inset: 0; z-index: 0; }
+.cesium-widget, .cesium-widget canvas { width: 100% !important; height: 100% !important; outline: none !important; }
+.cesium-credit-container, .cesium-credit-logoContainer, .cesium-viewer-bottom { display: none !important; }
+#globe-wrap .cesium-viewer { width: 100%; height: 100%; }
+
+.scan-line {
+  position: fixed; left: 0; right: 0; height: 1px;
+  background: var(--accent-cyan); opacity: .04; z-index: 5;
+  animation: scan 8s linear infinite; pointer-events: none;
+}
+
+/* ═══ TOP BAR — 56px ═══ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: stretch;
+}
+.topbar::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #002395 33.3%, #FFFFFF 33.3% 66.6%, #ED2939 66.6%);
+}
+.tb-brand {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-logo {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--accent-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-sm);
+  color: var(--accent-primary); letter-spacing: .04em; flex-shrink: 0;
+}
+.tb-title-block { display: flex; flex-direction: column; gap: 2px; }
+.tb-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-primary); line-height: 1; }
+.tb-sub   { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); line-height: 1; }
+
+.tb-nav { display: flex; align-items: stretch; padding: 0 var(--space-4); flex: 1; }
+.tb-nav a {
+  display: flex; align-items: center; padding: 0 14px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); text-decoration: none;
+  position: relative; transition: color 120ms ease-out; white-space: nowrap;
+}
+.tb-nav a:hover  { color: var(--text-secondary); }
+.tb-nav a.active { color: var(--text-primary); }
+.tb-nav a.active::after {
+  content: ''; position: absolute; bottom: 0; left: 14px; right: 14px;
+  height: 2px; background: var(--accent-primary);
+}
+.nav-badge {
+  display: inline-block; background: var(--status-critical); color: #fff;
+  border-radius: 8px; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; margin-left: 4px; vertical-align: middle;
+}
+
+.tb-kpis { display: flex; align-items: stretch; border-left: 1px solid var(--border-subtle); margin-left: auto; flex-shrink: 0; }
+.tb-kpi {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); gap: 3px;
+}
+.tb-kpi-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-lg); line-height: 1; }
+.tb-kpi-lbl { font-family: var(--font-ui); font-weight: 500; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); line-height: 1; }
+
+.tb-status {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-4); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-status-label { font-family: var(--font-ui); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+
+.ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); flex-shrink: 0; transition: background .3s; }
+.ws-dot.ok  { background: var(--status-ok); animation: pulse-ok 2s ease-out infinite; }
+.ws-dot.err { background: var(--status-critical); animation: none; }
+
+.tb-classif { display: flex; align-items: center; padding: 0 var(--space-4); flex-shrink: 0; }
+.tb-classif-badge {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 4px 8px; border-radius: var(--radius-sm);
+}
+
+/* ═══ BOUTON OUVRIR PANEL ═══ */
+.btn-panel {
+  position: fixed; top: 68px; left: var(--space-3); z-index: 95;
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); color: var(--text-tertiary);
+  padding: 6px 12px; cursor: pointer; font-family: var(--font-ui);
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  transition: all 160ms ease-out; display: flex; align-items: center; gap: var(--space-2);
+}
+.btn-panel:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.btn-panel .bc {
+  background: var(--status-critical); color: #fff;
+  border-radius: 6px; padding: 1px 5px; font-size: 9px; font-weight: 700;
+}
+
+/* ═══ PANNEAU LATERAL GAUCHE ═══ */
+.panel {
+  position: fixed; top: 56px; left: 0; bottom: 0; width: 310px; z-index: 90;
+  background: var(--bg-panel); border-right: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform .28s cubic-bezier(.4,0,.2,1);
+  will-change: transform;
+}
+.panel.open { transform: translateX(0); }
+
+.panel-hdr {
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.panel-hdr-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-sm); letter-spacing: .10em; text-transform: uppercase; color: var(--text-primary); }
+.panel-close {
+  background: none; border: none; color: var(--text-tertiary); cursor: pointer;
+  font-size: 1rem; padding: 2px 6px; border-radius: var(--radius-sm);
+  transition: color 120ms; font-family: var(--font-ui);
+}
+.panel-close:hover { color: var(--text-primary); }
+
+.panel-filter {
+  display: flex; gap: var(--space-1); padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.pf-btn {
+  flex: 1; padding: 4px 6px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: transparent; color: var(--text-tertiary); cursor: pointer;
+  font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; transition: all 120ms;
+}
+.pf-btn:hover { border-color: var(--border-strong); color: var(--text-secondary); }
+.pf-btn.on        { background: rgba(212,162,76,.12); border-color: rgba(212,162,76,.4); color: var(--accent-primary); }
+.pf-btn.on-red    { background: rgba(229,72,77,.12);  border-color: rgba(229,72,77,.35); color: var(--status-critical); }
+.pf-btn.on-orange { background: rgba(245,166,35,.10); border-color: rgba(245,166,35,.3); color: var(--status-warning); }
+
+.panel-list { flex: 1; overflow-y: auto; padding: var(--space-2); }
+.panel-list::-webkit-scrollbar { width: 4px; }
+.panel-list::-webkit-scrollbar-track { background: transparent; }
+.panel-list::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 2px; }
+
+/* Ship cards in panel */
+.scard {
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); padding: var(--space-2) 10px; margin-bottom: var(--space-1);
+  cursor: pointer; transition: all 120ms; border-left: 3px solid var(--border-subtle);
+}
+.scard:hover { background: var(--bg-hover); border-color: var(--border-default); }
+.scard.red    { border-left-color: var(--status-critical); }
+.scard.orange { border-left-color: var(--status-warning); }
+.scard-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.scard-name { font-family: var(--font-ui); font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+.scard-country { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--text-tertiary); }
+.scard-meta { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); margin: 3px 0 5px; }
+.scard-codes { display: flex; flex-wrap: wrap; gap: 3px; }
+.scode {
+  font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: var(--radius-sm);
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.scode-red    { background: rgba(229,72,77,.15); color: #f87171; border: 1px solid rgba(229,72,77,.25); }
+.scode-orange { background: rgba(245,166,35,.12); color: #fbbf24; border: 1px solid rgba(245,166,35,.2); }
+
+/* ═══ DETAIL PANEL (bas gauche) ═══ */
+.detail {
+  position: fixed; bottom: var(--space-5); left: var(--space-5);
+  width: 320px; z-index: 200;
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg); overflow: hidden;
+  transform: translateY(16px) scale(.97); opacity: 0;
+  transition: all .22s cubic-bezier(.4,0,.2,1);
+  pointer-events: none;
+  box-shadow: 0 12px 48px rgba(0,0,0,.6);
+}
+.detail.show { transform: translateY(0) scale(1); opacity: 1; pointer-events: all; }
+
+.detail-hdr {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle);
+}
+.detail-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.detail-dot.red    { background: var(--status-critical); box-shadow: 0 0 8px var(--glow-critical); }
+.detail-dot.orange { background: var(--status-warning);  box-shadow: 0 0 8px var(--glow-warning); }
+.detail-dot.green  { background: var(--status-ok); }
+.detail-name { font-family: var(--font-ui); font-size: var(--fs-md); font-weight: 700; color: var(--text-primary); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-close {
+  background: none; border: none; color: var(--text-tertiary); cursor: pointer;
+  font-size: .9rem; padding: 2px 5px; border-radius: var(--radius-sm);
+  transition: color 120ms; font-family: var(--font-ui);
+}
+.detail-close:hover { color: var(--text-primary); }
+
+.detail-body { padding: var(--space-3) var(--space-4) var(--space-4); }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-2); }
+.dg-item { background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 6px var(--space-2); border: 1px solid var(--border-subtle); }
+.dg-lbl { font-family: var(--font-ui); font-size: 9px; font-weight: 600; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); }
+.dg-val { font-family: var(--font-mono); font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+
+.detail-score-wrap { margin-bottom: var(--space-2); }
+.detail-score-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.detail-score-lbl { font-family: var(--font-ui); font-size: 9px; font-weight: 600; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); }
+.detail-score-val { font-family: var(--font-mono); font-size: var(--fs-base); font-weight: 700; }
+.detail-bar { height: 3px; background: var(--border-subtle); border-radius: 2px; overflow: hidden; }
+.detail-bar-fill { height: 100%; border-radius: 2px; transition: width .4s ease; }
+
+.detail-alerts { display: flex; flex-direction: column; gap: 3px; }
+.da-item {
+  font-family: var(--font-ui); font-size: var(--fs-xs); padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: rgba(229,72,77,.07); border: 1px solid rgba(229,72,77,.18);
+  color: #fca5a5; line-height: 1.3;
+}
+.da-item.ok { background: rgba(46,184,114,.06); border-color: rgba(46,184,114,.15); color: #86efac; }
+
+/* ═══ FILTRES GLOBE ═══ */
+.globe-filter {
+  position: fixed; bottom: var(--space-5); left: 50%; transform: translateX(-50%);
+  z-index: 90; display: flex; gap: var(--space-1);
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: var(--space-1);
+}
+.gf-btn {
+  padding: 5px 14px; border-radius: var(--radius-sm); border: 1px solid transparent;
+  background: transparent; color: var(--text-tertiary); cursor: pointer;
+  font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; transition: all 120ms;
+}
+.gf-btn:hover { background: var(--bg-elevated); color: var(--text-secondary); }
+.gf-btn.on { background: rgba(212,162,76,.14); border-color: rgba(212,162,76,.4); color: var(--accent-primary); }
+
+/* ═══ LEGENDE ═══ */
+.map-legend {
+  position: fixed; bottom: var(--space-5); right: var(--space-5); z-index: 90;
+  width: 200px; background: var(--bg-panel);
+  border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  padding: var(--space-3) 14px;
+}
+.legend-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.legend-row   { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 6px; }
+.legend-row:last-child { margin-bottom: 0; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-row span { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
+
+.sys-watermark {
+  position: fixed; bottom: var(--space-2); left: 50%; transform: translateX(-50%); z-index: 91;
+  font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);
+  letter-spacing: .04em; pointer-events: none; white-space: nowrap;
+}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes pulse-ok {
+  0%   { box-shadow: 0 0 0 0 rgba(46,184,114,.5); }
+  70%  { box-shadow: 0 0 0 6px rgba(46,184,114,0); transform: scale(1.4); }
+  100% { box-shadow: 0 0 0 0 rgba(46,184,114,0); }
+}
+@keyframes scan {
+  0%   { top: 56px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 1; }
+  100% { top: 100vh; opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Globe -->
+<div id="globe-wrap"></div>
+<div class="scan-line"></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">MN</div>
+    <div class="tb-title-block">
+      <div class="tb-title">Marine Nationale</div>
+      <div class="tb-sub">MICA Center · Surveillance AIS</div>
+    </div>
+  </div>
+  <nav class="tb-nav">
+    <a href="dashboard.html" class="active">Globe</a>
+    <a href="dashboard_alertes.html">Alertes <span class="nav-badge" id="nb-alertes" style="display:none">0</span></a>
+    <a href="dashboard_suspects.html">Suspects</a>
+    <a href="dashboard_sts.html">STS</a>
+    <a href="dashboard_dark.html">Dark AIS</a>
+    <a href="stats.html">Stats</a>
+    <a href="dashboard_settings.html">Paramètres</a>
+  </nav>
+  <div class="tb-kpis">
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-primary)" id="k-total">0</div><div class="tb-kpi-lbl">Navires</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-critical)" id="k-red">0</div><div class="tb-kpi-lbl">Alertes</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-warning)" id="k-orange">0</div><div class="tb-kpi-lbl">Suspects</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-dark)" id="k-dark">0</div><div class="tb-kpi-lbl">Dark</div></div>
+    <div class="tb-status">
+      <div class="ws-dot" id="ws-dot"></div>
+      <span class="tb-status-label" id="ws-lbl">Connexion</span>
+    </div>
+    <div class="tb-classif">
+      <div class="tb-classif-badge">Diffusion Restreinte · Marine Nationale</div>
+    </div>
+  </div>
+</header>
+
+<!-- Bouton ouvrir panel -->
+<button class="btn-panel" id="btn-panel" onclick="togglePanel()">
+  &#9776; Alertes <span class="bc" id="bc">0</span>
+</button>
+
+<!-- Panneau alertes (gauche, slide-in) -->
+<div class="panel" id="panel">
+  <div class="panel-hdr">
+    <span class="panel-hdr-title">Navires en alerte</span>
+    <button class="panel-close" onclick="togglePanel()">×</button>
+  </div>
+  <div class="panel-filter">
+    <button class="pf-btn on"  id="pf-all"    onclick="setPF('all')">Tous</button>
+    <button class="pf-btn"     id="pf-red"    onclick="setPF('red')">Rouges</button>
+    <button class="pf-btn"     id="pf-orange" onclick="setPF('orange')">Orange</button>
+  </div>
+  <div class="panel-list" id="panel-list"></div>
+</div>
+
+<!-- Détail navire (bas gauche) -->
+<div class="detail" id="detail">
+  <div class="detail-hdr">
+    <div class="detail-dot" id="d-dot"></div>
+    <div class="detail-name" id="d-name">—</div>
+    <button class="detail-close" onclick="closeDetail()">×</button>
+  </div>
+  <div class="detail-body">
+    <div class="detail-grid">
+      <div class="dg-item"><div class="dg-lbl">MMSI</div><div class="dg-val" id="d-mmsi">—</div></div>
+      <div class="dg-item"><div class="dg-lbl">Pavillon</div><div class="dg-val" id="d-flag">—</div></div>
+      <div class="dg-item"><div class="dg-lbl">Type</div><div class="dg-val" id="d-type">—</div></div>
+      <div class="dg-item"><div class="dg-lbl">Vitesse</div><div class="dg-val" id="d-speed">—</div></div>
+      <div class="dg-item"><div class="dg-lbl">Latitude</div><div class="dg-val" id="d-lat">—</div></div>
+      <div class="dg-item"><div class="dg-lbl">Longitude</div><div class="dg-val" id="d-lon">—</div></div>
+    </div>
+    <div class="detail-score-wrap">
+      <div class="detail-score-row">
+        <span class="detail-score-lbl">Score de risque</span>
+        <span class="detail-score-val" id="d-score">0 / 10</span>
+      </div>
+      <div class="detail-bar"><div class="detail-bar-fill" id="d-bar"></div></div>
+    </div>
+    <div class="detail-alerts" id="d-alerts"></div>
+  </div>
+</div>
+
+<!-- Filtres globe (bas centre) -->
+<div class="globe-filter">
+  <button class="gf-btn on" id="gf-all"    onclick="setGF('all')">Tous</button>
+  <button class="gf-btn"    id="gf-red"    onclick="setGF('red')">Alertes</button>
+  <button class="gf-btn"    id="gf-orange" onclick="setGF('orange')">Suspects</button>
+  <button class="gf-btn"    id="gf-green"  onclick="setGF('green')">Propres</button>
+</div>
+
+<!-- Légende (bas droite) -->
+<div class="map-legend">
+  <div class="legend-title">Niveau de menace</div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-critical);box-shadow:0 0 6px var(--glow-critical)"></div><span>Alerte rouge</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-warning);box-shadow:0 0 5px var(--glow-warning)"></div><span>Suspect</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-ok)"></div><span>Propre</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-dark)"></div><span>Dark shipping</span></div>
+</div>
+
+<!-- Watermark -->
+<div class="sys-watermark">MICA-CENTER v2.4.1 · BUILD 20260513 · UTC <span id="utc-clock">--:--:--</span></div>
+
+<script>
+/* ════════════════════════════════════════════
+   MICA CENTER — Globe AIS Surveillance v2.4.1
+════════════════════════════════════════════ */
+
+const WS       = 'ws://localhost:8765';
+const MAX_SHIPS  = 3000;
+const REFRESH_MS = 350;
+const MAX_AGE_S  = 600;
+
+const ships   = new Map();
+const darkSet = new Set();
+let gFilter   = 'all';
+let pFilter   = 'all';
+let panelOpen = false;
+let selMmsi   = null;
+let viewer=null, billboards=null, ringsBC=null, mapReady=false;
+let dirty = false;
+
+/* Pre-allocated Cesium objects */
+const NEAR_FAR  = new Cesium.NearFarScalar(500000, 2, 18000000, 0.5);
+const ringColor = new Cesium.Color(1, 1, 1, 0.85);
+const UNIT_Z    = Cesium.Cartesian3.UNIT_Z;
+let lastPoolKey = '';
+
+const COL = { red:'#E5484D', orange:'#F5A623', green:'#2EB872', dark:'#6E7B8E' };
+function shipCol(d) {
+  if (d.alert_level === 'red')       return COL.red;
+  if (d.alert_level === 'orange')    return COL.orange;
+  if (darkSet.has(String(d.mmsi)))   return COL.dark;
+  return COL.green;
+}
+function scoreCol(s) {
+  if (s >= 5) return COL.red;
+  if (s >= 2) return COL.orange;
+  return COL.green;
+}
+
+function initGlobe() {
+  viewer = new Cesium.Viewer('globe-wrap', {
+    terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+    baseLayerPicker:false, animation:false, timeline:false,
+    fullscreenButton:false, geocoder:false, homeButton:false,
+    sceneModePicker:false, navigationHelpButton:false,
+    infoBox:false, selectionIndicator:false,
+    creditContainer: document.createElement('div')
+  });
+  viewer.imageryLayers.removeAll();
+  viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: 'https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key=Y19Z8VyJecyhEn49J1TC',
+    maximumLevel: 20, credit: 'MapTiler'
+  }));
+  const sc = viewer.scene;
+  sc.backgroundColor = Cesium.Color.fromCssColorString('#000008');
+  sc.skyAtmosphere.show = true;
+  sc.sun.show = false; sc.moon.show = false;
+  sc.globe.enableLighting = false;
+  sc.globe.baseColor = Cesium.Color.fromCssColorString('#000010');
+  sc.globe.showGroundAtmosphere = true;
+  sc.skyAtmosphere.atmosphereLightIntensity = 5.0;
+  viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(5, 20, 22000000)});
+  viewer.resolutionScale = window.devicePixelRatio || 1;
+  billboards = sc.primitives.add(new Cesium.BillboardCollection());
+  ringsBC    = sc.primitives.add(new Cesium.BillboardCollection());
+
+  sc.requestRenderMode = true;
+  sc.maximumRenderTimeChange = Infinity;
+
+  /* Tooltip */
+  const tip = document.createElement('div');
+  tip.style.cssText = 'display:none;position:fixed;pointer-events:none;z-index:9999;';
+  document.body.appendChild(tip);
+  const mh = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  mh.setInputAction(mv => {
+    const p = sc.pick(mv.endPosition);
+    if (Cesium.defined(p) && p.id) {
+      const hd = ships.get(String(p.id));
+      if (hd) {
+        const col = shipCol(hd);
+        tip.innerHTML = `<div style="background:rgba(10,14,20,.97);border:1px solid #2A3441;border-radius:6px;padding:8px 12px;font-family:'Inter',sans-serif;font-size:12px;color:#E6EDF5;min-width:190px"><b style="color:${col};font-size:13px">${hd.name||'MMSI '+hd.mmsi}</b><br><span style="color:#5A6678">${hd.type||'Unknown'} &middot; ${hd.country||''}</span><br><span style="color:#5A6678">SOG <b style="color:#8B97A8">${hd.speed||0} kt</b> &middot; Score <b style="color:${col}">${hd.risk_score||0}/10</b></span></div>`;
+        tip.style.display = 'block';
+        tip.style.left = (mv.endPosition.x + 15) + 'px';
+        tip.style.top  = (mv.endPosition.y - 10) + 'px';
+        sc.canvas.style.cursor = 'pointer'; return;
+      }
+    }
+    tip.style.display = 'none'; sc.canvas.style.cursor = '';
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+  /* Click */
+  const ch = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  ch.setInputAction(mv => {
+    const p = sc.pick(mv.position);
+    if (!Cesium.defined(p) || !p.id) return;
+    const d = ships.get(String(p.id));
+    if (!d) return;
+    flyTo(d.lat ?? d.last_lat, d.lon ?? d.last_lon);
+    showDetail(d);
+  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+  /* Merged clock.onTick — rings + auto-rotate */
+  let rp = 0, autoRot = true, rotTmr;
+  sc.canvas.addEventListener('mousedown', () => {
+    autoRot = false; clearTimeout(rotTmr);
+    rotTmr = setTimeout(() => { autoRot = true; }, 12000);
+  });
+  viewer.clock.onTick.addEventListener(() => {
+    let needsRender = false;
+    if (ringsBC.length > 0) {
+      rp = (rp + 0.8) % 100;
+      const sc2 = 1 + rp * 0.015;
+      ringColor.alpha = 0.85 * (1 - rp / 100);
+      for (let i = 0; i < ringsBC.length; i++) {
+        const b = ringsBC.get(i); b.scale = sc2; b.color = ringColor;
+      }
+      needsRender = true;
+    }
+    if (autoRot && viewer.camera.positionCartographic.height > 4000000) {
+      sc.camera.rotate(UNIT_Z, -0.00012); needsRender = true;
+    }
+    if (needsRender) sc.requestRender();
+  });
+
+  mapReady = true; if (dirty) renderGlobe();
+}
+
+/* Globe render (throttled + differential) */
+let rafPending = false;
+function scheduleRender() {
+  dirty = true; if (rafPending) return; rafPending = true;
+  setTimeout(() => { rafPending = false; if (!dirty) return; dirty = false; renderGlobe(); }, REFRESH_MS);
+}
+
+function renderGlobe() {
+  if (!mapReady || !billboards) { dirty = true; return; }
+  const now = Date.now() / 1000;
+  let pool = [...ships.values()].filter(d => d.lat != null && d.lon != null && (now - (d.ts_epoch||0)) < MAX_AGE_S);
+  if (gFilter === 'red')         pool = pool.filter(d => d.alert_level === 'red');
+  else if (gFilter === 'orange') pool = pool.filter(d => d.alert_level === 'orange');
+  else if (gFilter === 'green')  pool = pool.filter(d => d.alert_level === 'green' && !darkSet.has(String(d.mmsi)));
+  if (pool.length > MAX_SHIPS) {
+    const r = pool.filter(d => d.alert_level === 'red');
+    const o = pool.filter(d => d.alert_level === 'orange');
+    const rest = pool.filter(d => d.alert_level !== 'red' && d.alert_level !== 'orange');
+    pool = [...r, ...o, ...rest.slice(0, Math.max(0, MAX_SHIPS - r.length - o.length))];
+  }
+
+  const key = pool.map(d => d.mmsi + d.alert_level + Math.round(d.lat*10) + Math.round(d.lon*10)).join('|');
+  if (key === lastPoolKey) return;
+  lastPoolKey = key;
+
+  billboards.removeAll(); ringsBC.removeAll();
+  pool.forEach(d => {
+    const col = shipCol(d), r = d.alert_level === 'red' ? 9 : d.alert_level === 'orange' ? 7 : 5;
+    billboards.add({ position: Cesium.Cartesian3.fromDegrees(d.lon, d.lat, 200), image: mkCircle(col, r), width: r*2+4, height: r*2+4, id: String(d.mmsi), scaleByDistance: NEAR_FAR });
+  });
+  pool.filter(d => d.alert_level === 'red').slice(0, 30).forEach(d => {
+    ringsBC.add({ position: Cesium.Cartesian3.fromDegrees(d.lon, d.lat, 200), image: mkRing('#E5484D', 14), width: 32, height: 32, id: String(d.mmsi), scaleByDistance: NEAR_FAR });
+  });
+  if (viewer) viewer.scene.requestRender();
+}
+
+/* KPIs */
+function refreshKpis() {
+  const all = [...ships.values()];
+  const r = all.filter(d => d.alert_level === 'red').length;
+  document.getElementById('k-total').textContent  = all.length;
+  document.getElementById('k-red').textContent    = r;
+  document.getElementById('k-orange').textContent = all.filter(d => d.alert_level === 'orange').length;
+  document.getElementById('k-dark').textContent   = darkSet.size;
+  document.getElementById('nb-alertes').textContent = r;
+  document.getElementById('nb-alertes').style.display = r > 0 ? '' : 'none';
+  document.getElementById('bc').textContent = r;
+}
+
+/* Panel alertes */
+let panelDirty = false;
+function schedulePanel() {
+  if (!panelOpen || panelDirty) return;
+  panelDirty = true;
+  setTimeout(() => { panelDirty = false; if (panelOpen) refreshPanel(); }, 500);
+}
+function refreshPanel() {
+  const now = Date.now() / 1000;
+  let data = [...ships.values()]
+    .filter(d => d.lat && d.lon && (now - (d.ts_epoch||0)) < MAX_AGE_S)
+    .filter(d => d.alert_level === 'red' || d.alert_level === 'orange');
+  if (pFilter === 'red')    data = data.filter(d => d.alert_level === 'red');
+  if (pFilter === 'orange') data = data.filter(d => d.alert_level === 'orange');
+  data.sort((a, b) => (b.risk_score||0) - (a.risk_score||0));
+  data = data.slice(0, 80);
+  document.getElementById('panel-list').innerHTML = data.length
+    ? data.map(d => `
+      <div class="scard ${d.alert_level}" onclick="flyAndDetail(${d.lat},${d.lon},'${d.mmsi}')">
+        <div class="scard-top">
+          <div class="scard-name">${d.name || 'MMSI '+d.mmsi}</div>
+          <div class="scard-country">${d.country||''}</div>
+        </div>
+        <div class="scard-meta">${d.mmsi} · ${d.type||'?'} · ${d.speed||0} kt</div>
+        <div class="scard-codes">${(d.alert_details||[]).map(a =>
+          `<span class="scode scode-${d.alert_level}">${a.code.replace(/_/g,' ')}</span>`
+        ).join('')}</div>
+      </div>`).join('')
+    : '<div style="padding:20px;text-align:center;font-size:var(--fs-sm);color:var(--text-disabled)">Aucune alerte active</div>';
+}
+
+function setPF(f) {
+  pFilter = f;
+  ['all','red','orange'].forEach(k => {
+    const b = document.getElementById('pf-'+k);
+    b.className = 'pf-btn' + (k===f ? (k==='red' ? ' on-red' : k==='orange' ? ' on-orange' : ' on') : '');
+  });
+  refreshPanel();
+}
+function togglePanel() {
+  panelOpen = !panelOpen;
+  document.getElementById('panel').classList.toggle('open', panelOpen);
+  if (panelOpen) refreshPanel();
+}
+
+/* Globe filter */
+function setGF(f) {
+  gFilter = f;
+  ['all','red','orange','green'].forEach(k =>
+    document.getElementById('gf-'+k).classList.toggle('on', k===f)
+  );
+  lastPoolKey = '';
+  scheduleRender();
+}
+
+/* Detail */
+function showDetail(d) {
+  selMmsi = String(d.mmsi);
+  const dot = document.getElementById('d-dot');
+  dot.className = `detail-dot ${d.alert_level || 'green'}`;
+  document.getElementById('d-name').textContent  = d.name || 'MMSI ' + d.mmsi;
+  document.getElementById('d-mmsi').textContent  = d.mmsi;
+  document.getElementById('d-flag').textContent  = `${d.flag||''} ${d.country||''}`;
+  document.getElementById('d-type').textContent  = d.type || 'Unknown';
+  document.getElementById('d-speed').textContent = `${d.speed||0} kt`;
+  document.getElementById('d-lat').textContent   = (d.lat||0).toFixed(4) + '°';
+  document.getElementById('d-lon').textContent   = (d.lon||0).toFixed(4) + '°';
+
+  const score = d.risk_score || 0;
+  document.getElementById('d-score').textContent = `${score} / 10`;
+  document.getElementById('d-score').style.color = scoreCol(score);
+  const bar = document.getElementById('d-bar');
+  bar.style.width      = `${score * 10}%`;
+  bar.style.background = scoreCol(score);
+
+  const al = d.alert_details || [];
+  document.getElementById('d-alerts').innerHTML = al.length
+    ? al.map(a => `<div class="da-item">${a.label}</div>`).join('')
+    : '<div class="da-item ok">Aucune anomalie détectée</div>';
+
+  document.getElementById('detail').classList.add('show');
+}
+function closeDetail() {
+  document.getElementById('detail').classList.remove('show');
+  selMmsi = null;
+}
+function flyTo(lat, lon) {
+  if (!viewer) return;
+  viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 600000), duration: 1.2 });
+}
+function flyAndDetail(lat, lon, mmsi) {
+  flyTo(lat, lon);
+  const d = ships.get(String(mmsi));
+  if (d) setTimeout(() => showDetail(d), 1100);
+}
+
+/* WebSocket */
+let ws, wsRetry = 0;
+function connect() {
+  ws = new WebSocket(WS);
+  ws.onopen = () => {
+    wsRetry = 0;
+    document.getElementById('ws-dot').className = 'ws-dot ok';
+    document.getElementById('ws-lbl').textContent = 'En ligne';
+  };
+  ws.onclose = () => {
+    document.getElementById('ws-dot').className = 'ws-dot err';
+    document.getElementById('ws-lbl').textContent = 'Reconnexion…';
+    setTimeout(connect, Math.min(1000 * 2 ** wsRetry++, 20000));
+  };
+  ws.onmessage = ({ data }) => {
+    const d = JSON.parse(data);
+    if (!d.lat && !d.last_lat) return;
+
+    if (d.event_type === 'dark_shipping') {
+      d.lat = d.last_lat; d.lon = d.last_lon;
+      darkSet.add(String(d.mmsi));
+    } else if (d.event_type === 'ais') {
+      darkSet.delete(String(d.mmsi));
+    }
+    if (!d.lat || !d.lon) return;
+
+    ships.set(String(d.mmsi), d);
+    dirty = true;
+
+    if (ships.size > MAX_SHIPS) {
+      const oldest = [...ships.entries()].sort((a,b) => (a[1].ts_epoch||0) - (b[1].ts_epoch||0));
+      for (let i = 0; i < oldest.length - MAX_SHIPS; i++) ships.delete(oldest[i][0]);
+    }
+
+    scheduleRender();
+    scheduleKpis();
+    schedulePanel();
+
+    if (selMmsi === String(d.mmsi)) showDetail(d);
+  };
+}
+
+let kpiPending = false;
+function scheduleKpis() {
+  if (kpiPending) return;
+  kpiPending = true;
+  setTimeout(() => { kpiPending = false; refreshKpis(); }, 400);
+}
+
+/* UTC clock */
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('utc-clock').textContent =
+    n.getUTCHours().toString().padStart(2,'0') + ':' +
+    n.getUTCMinutes().toString().padStart(2,'0') + ':' +
+    n.getUTCSeconds().toString().padStart(2,'0');
+}, 1000);
+
+initGlobe();
+connect();
+</script>
+</body>
+</html>

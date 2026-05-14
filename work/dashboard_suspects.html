@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MICA Center — Navires Suspects</title>
+<script>
+const CIRCLE_CACHE = {};
+function mkCircle(col, r) {
+  const k = col+r; if(CIRCLE_CACHE[k]) return CIRCLE_CACHE[k];
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.fillStyle=col; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.5; ctx.stroke();
+  return CIRCLE_CACHE[k]=c;
+}
+function mkRing(col, r) {
+  const c=document.createElement('canvas'); c.width=c.height=r*2+4;
+  const x=r+2, ctx=c.getContext('2d');
+  ctx.beginPath(); ctx.arc(x,x,r,0,Math.PI*2);
+  ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.globalAlpha=0.7; ctx.stroke();
+  return c;
+}
+window.CESIUM_BASE_URL="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/";
+</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Cesium.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cesium@1.122.0/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   SYSTÈME DE DESIGN — Naval Command Dark · MICA Center v2.4.1
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-void:        #05070A;
+  --bg-base:        #0A0E14;
+  --bg-panel:       #0F141C;
+  --bg-elevated:    #151B26;
+  --bg-hover:       #1C2330;
+
+  --border-subtle:  #1F2733;
+  --border-default: #2A3441;
+  --border-strong:  #3A4555;
+
+  --text-primary:   #E6EDF5;
+  --text-secondary: #8B97A8;
+  --text-tertiary:  #5A6678;
+  --text-disabled:  #3D4757;
+
+  --accent-primary: #D4A24C;
+  --accent-cyan:    #4FC3DC;
+
+  --status-critical: #E5484D;
+  --status-warning:  #F5A623;
+  --status-ok:       #2EB872;
+  --status-dark:     #6E7B8E;
+
+  --glow-critical:  rgba(229,72,77,0.35);
+  --glow-warning:   rgba(245,166,35,0.35);
+  --glow-cyan:      rgba(79,195,220,0.25);
+
+  --font-ui:   'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --fs-xs:   10px;
+  --fs-sm:   11px;
+  --fs-base: 13px;
+  --fs-md:   14px;
+  --fs-lg:   18px;
+
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg-void); }
+body { font-family: var(--font-ui); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  opacity: .02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat; background-size: 200px 200px;
+}
+
+#globe-wrap { position: fixed; inset: 0; z-index: 0; }
+.cesium-widget, .cesium-widget canvas { width: 100% !important; height: 100% !important; outline: none !important; }
+.cesium-credit-container, .cesium-credit-logoContainer, .cesium-viewer-bottom { display: none !important; }
+#globe-wrap .cesium-viewer { width: 100%; height: 100%; }
+
+.scan-line {
+  position: fixed; left: 0; right: 420px; height: 1px;
+  background: var(--status-warning); opacity: .05; z-index: 5;
+  animation: scan 8s linear infinite; pointer-events: none;
+}
+
+/* ═══ TOP BAR — 56px ═══ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: stretch;
+}
+.topbar::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #002395 33.3%, #FFFFFF 33.3% 66.6%, #ED2939 66.6%);
+}
+.tb-brand {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-logo {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--accent-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-sm);
+  color: var(--accent-primary); letter-spacing: .04em; flex-shrink: 0;
+}
+.tb-title-block { display: flex; flex-direction: column; gap: 2px; }
+.tb-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-primary); line-height: 1; }
+.tb-sub   { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); line-height: 1; }
+
+.tb-nav { display: flex; align-items: stretch; padding: 0 var(--space-4); flex: 1; }
+.tb-nav a {
+  display: flex; align-items: center; padding: 0 14px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); text-decoration: none;
+  position: relative; transition: color 120ms ease-out; white-space: nowrap;
+}
+.tb-nav a:hover  { color: var(--text-secondary); }
+.tb-nav a.active { color: var(--text-primary); }
+.tb-nav a.active::after {
+  content: ''; position: absolute; bottom: 0; left: 14px; right: 14px;
+  height: 2px; background: var(--status-warning);
+}
+
+.tb-kpis { display: flex; align-items: stretch; border-left: 1px solid var(--border-subtle); margin-left: auto; flex-shrink: 0; }
+.tb-kpi {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); gap: 3px;
+}
+.tb-kpi-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-lg); line-height: 1; }
+.tb-kpi-lbl { font-family: var(--font-ui); font-weight: 500; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); line-height: 1; }
+
+.tb-status {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-4); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-status-label { font-family: var(--font-ui); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+
+.ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); flex-shrink: 0; transition: background .3s; }
+.ws-dot.ok  { background: var(--status-ok); animation: pulse-ok 2s ease-out infinite; }
+.ws-dot.err { background: var(--status-critical); animation: none; }
+
+.tb-classif { display: flex; align-items: center; padding: 0 var(--space-4); flex-shrink: 0; }
+.tb-classif-badge {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 4px 8px; border-radius: var(--radius-sm);
+}
+
+/* ═══ SIDEBAR DROITE ═══ */
+.sidebar {
+  position: fixed; top: 56px; right: 0; bottom: 0; width: 420px; z-index: 90;
+  background: var(--bg-panel); border-left: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; overflow: hidden;
+  will-change: transform; contain: layout style;
+}
+@media (max-width: 1440px) { .sidebar { width: 380px; } }
+
+.sb-head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0; background: var(--bg-panel); z-index: 10;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.sb-head-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-sm); letter-spacing: .10em; text-transform: uppercase; color: var(--text-primary); }
+.sb-actions { display: flex; gap: var(--space-2); align-items: center; }
+.sb-btn {
+  font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 500;
+  letter-spacing: .08em; text-transform: uppercase;
+  background: none; border: none; color: var(--text-tertiary);
+  cursor: pointer; padding: 0; transition: color 120ms ease-out;
+}
+.sb-btn:hover { color: var(--text-secondary); }
+.sb-btn.muted {
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 3px var(--space-2); border-radius: var(--radius-sm);
+  transition: all 120ms ease-out;
+}
+.sb-btn.muted:hover { background: var(--status-warning); color: var(--bg-base); }
+#clear-btn:hover { color: var(--status-critical); }
+
+.cards { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 10px; contain: strict; will-change: scroll-position; }
+.cards::-webkit-scrollbar { width: 6px; }
+.cards::-webkit-scrollbar-track { background: transparent; }
+.cards::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
+.cards::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+.empty-state { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-disabled); font-size: var(--fs-base); padding: var(--space-8); text-align: center; }
+
+/* ═══ CARTES SUSPECTS ═══ */
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--status-warning);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) 18px;
+  cursor: pointer;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+  animation: card-in 200ms ease-out;
+}
+.card:hover { background: var(--bg-hover); border-color: var(--border-default); }
+
+@keyframes flash { 0% { background: rgba(245,166,35,.08); } 100% { background: var(--bg-elevated); } }
+.card.flash { animation: flash 1.2s ease-out, card-in 200ms ease-out; }
+
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.card-name-wrap { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.card-flag { width: 21px; height: 14px; border-radius: 1px; border: 1px solid rgba(255,255,255,.10); object-fit: cover; flex-shrink: 0; vertical-align: middle; }
+.card-name { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-base); letter-spacing: .02em; text-transform: uppercase; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-time { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); flex-shrink: 0; margin-left: var(--space-2); }
+
+.card-meta { font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-tertiary); margin-bottom: 10px; line-height: 1.6; }
+.card-meta .sep  { margin: 0 5px; opacity: .45; }
+.card-meta .mono { font-family: var(--font-mono); color: var(--text-secondary); }
+
+.card-score-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 14px; }
+.badge-criteria {
+  font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs);
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--status-warning); background: rgba(245,166,35,.12);
+  border: 1px solid rgba(245,166,35,.30);
+  padding: 3px var(--space-2); border-radius: var(--radius-sm); flex-shrink: 0;
+}
+.score-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-base); color: var(--status-warning); flex-shrink: 0; }
+.score-bar-wrap { flex: 1; max-width: 80px; height: 4px; background: var(--bg-base); border-radius: 2px; overflow: hidden; }
+.score-bar { height: 100%; border-radius: 2px; background: var(--status-warning); }
+
+.criteria-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.crit-title-row { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: 6px; }
+.crit-num {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  background: var(--status-warning); color: var(--bg-base);
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-xs);
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.crit-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; color: var(--text-primary); line-height: 1.4; }
+.crit-body  { font-family: var(--font-ui); font-size: 12px; line-height: 18px; color: var(--text-secondary); padding-left: 26px; }
+
+.crit-cause {
+  border-left: 2px solid var(--border-strong);
+  padding: 6px 0 4px 10px;
+  margin: var(--space-2) 0 0 26px;
+}
+.cause-label { display: block; font-family: var(--font-ui); font-weight: 600; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 3px; }
+.cause-text  { font-family: var(--font-ui); font-size: var(--fs-sm); font-style: italic; color: var(--text-secondary); line-height: 1.5; }
+
+.card-footer { margin-top: 14px; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.card-radio { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); line-height: 1.8; }
+.card-radio .val { color: var(--text-secondary); }
+.card-fp { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--accent-cyan); margin-top: 4px; line-height: 1.5; }
+
+/* ═══ OVERLAYS ═══ */
+.map-legend {
+  position: fixed; bottom: var(--space-5); right: 440px; z-index: 90;
+  width: 210px; background: var(--bg-panel);
+  border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  padding: var(--space-3) 14px;
+}
+@media (max-width: 1440px) { .map-legend { right: 400px; } }
+.legend-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
+.legend-row   { display: flex; align-items: center; gap: var(--space-2); margin-bottom: 6px; }
+.legend-row:last-child { margin-bottom: 0; }
+.ldot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-row span { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
+
+.sys-watermark {
+  position: fixed; bottom: var(--space-2); left: var(--space-3); z-index: 91;
+  font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);
+  letter-spacing: .04em; pointer-events: none;
+}
+
+/* ═══ MODAL ═══ */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 9000; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: var(--bg-base); border: 1px solid var(--border-default); border-radius: var(--radius-lg); width: 660px; max-width: 96vw; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.modal-head h2 { font-size: var(--fs-base); font-weight: 600; color: var(--text-primary); letter-spacing: .06em; text-transform: uppercase; }
+.modal-close { font-size: 1.2rem; background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-sm); font-family: var(--font-ui); transition: color 120ms; }
+.modal-close:hover { color: var(--text-primary); }
+.modal-body { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 7px; }
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-track { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes pulse-ok {
+  0%   { box-shadow: 0 0 0 0 rgba(46,184,114,.5); }
+  70%  { box-shadow: 0 0 0 6px rgba(46,184,114,0); transform: scale(1.4); }
+  100% { box-shadow: 0 0 0 0 rgba(46,184,114,0); }
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes scan {
+  0%   { top: 56px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 1; }
+  100% { top: 100vh; opacity: 0; }
+}
+</style>
+</head>
+<body>
+<div id="globe-wrap"></div>
+<div class="scan-line"></div>
+
+<!-- Légende -->
+<div class="map-legend">
+  <div class="legend-title">Niveau de menace</div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-critical);box-shadow:0 0 6px var(--glow-critical)"></div><span>Alerte rouge</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-warning);box-shadow:0 0 5px var(--glow-warning)"></div><span>Suspect</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-ok)"></div><span>Propre</span></div>
+  <div class="legend-row"><div class="ldot" style="background:var(--status-dark)"></div><span>Dark shipping</span></div>
+</div>
+
+<!-- Watermark -->
+<div class="sys-watermark">MICA-CENTER v2.4.1 · BUILD 20260513 · UTC <span id="utc-clock">--:--:--</span></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">MN</div>
+    <div class="tb-title-block">
+      <div class="tb-title">Marine Nationale</div>
+      <div class="tb-sub">MICA Center · Navires Suspects</div>
+    </div>
+  </div>
+  <nav class="tb-nav">
+    <a href="dashboard.html">Globe</a>
+    <a href="dashboard_suspects.html" class="active">Suspects</a>
+    <a href="dashboard_alertes.html">Alertes <span id="nav-badge" style="display:none;background:var(--status-critical);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:4px;vertical-align:middle">0</span></a>
+    <a href="dashboard_sts.html">STS</a>
+    <a href="dashboard_dark.html">Dark AIS</a>
+    <a href="stats.html">Stats</a>
+    <a href="dashboard_settings.html">Paramètres</a>
+  </nav>
+  <div class="tb-kpis">
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-warning)" id="s-total">0</div><div class="tb-kpi-lbl">Suspects</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--text-primary)" id="s-filtered">0</div><div class="tb-kpi-lbl">Filtrés</div></div>
+    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-cyan)" id="s-rate">0</div><div class="tb-kpi-lbl">Msg/s</div></div>
+    <div class="tb-status">
+      <div class="ws-dot" id="ws-dot"></div>
+      <span class="tb-status-label" id="status">Connexion</span>
+    </div>
+    <div class="tb-classif">
+      <div class="tb-classif-badge">Diffusion Restreinte · Marine Nationale</div>
+    </div>
+  </div>
+</header>
+
+<!-- SIDEBAR SUSPECTS -->
+<aside class="sidebar">
+  <div class="sb-head">
+    <span class="sb-head-title">Navires Suspects</span>
+    <div class="sb-actions">
+      <button class="sb-btn muted" id="mute-btn" onclick="toggleMute()">Muet</button>
+      <button class="sb-btn" id="clear-btn" onclick="clearCards()">Effacer</button>
+    </div>
+  </div>
+  <div class="cards" id="cards">
+    <div class="empty-state" id="empty">En attente de navires suspects…</div>
+  </div>
+</aside>
+
+<!-- Modal fiche navire -->
+<div class="overlay" id="vessel-overlay" onclick="if(event.target===this)closeVessel()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div id="vessel-title" style="font-size:1rem;font-weight:700;color:var(--text-primary)">—</div>
+        <div id="vessel-subtitle" style="font-size:var(--fs-sm);color:var(--text-tertiary);margin-top:2px">—</div>
+      </div>
+      <button class="modal-close" onclick="closeVessel()">×</button>
+    </div>
+    <div class="modal-body" id="vessel-body"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   MICA CENTER — Navires Suspects v2.4.1
+══════════════════════════════════════ */
+
+const CAUSES = {
+  HIGH_RISK_ZONE:        'Transit en zone de piraterie / trafic illicite. Escale non déclarée ou rendez-vous suspect.',
+  RADIO_CFO_EXCESSIF:    'Décalage fréquence > 150 Hz. Oscillateur modifié ou MMSI potentiellement falsifié.',
+  RADIO_CFO_DERIVE:      'Dérive progressive du CFO. Équipement radio usé ou remplacé récemment.',
+  RADIO_SNR_DEGRADE:     'SNR sous seuil. Antenne défaillante ou brouillage AIS local.',
+  SPEED_IMPOSSIBLE:      'Vitesse physiquement impossible pour ce type. Signal AIS probablement falsifié.',
+  SANCTION_SANCTION:     'Entité sous sanctions (Iran, RPDC, Russie…). Contournement d\'embargo possible.',
+  SANCTION_PSC_DETAINED: 'Navire détenu par Port State Control. Défaillances de sécurité.',
+  NULL_ISLAND:           'Position (0°, 0°) rapportée. GPS défaillant ou coordonnées falsifiées.',
+  STS_DETECTED:          'Deux navires côte à côte > 30 min. Transfert illicite carburant / cargaison.',
+  LOITERING_ZONE:        'Stationnaire > 2h en zone restreinte. Attente d\'un rendez-vous non déclaré.',
+  DARK_SHIPPING:         'Coupure AIS > 30 min. Dissimulation volontaire de position ou de transfert.',
+  WATCHLIST_HIT:         'MMSI/IMO sur liste de surveillance MN. Cible prioritaire.',
+  FLAG_MISMATCH:         'Pavillon incohérent avec la plage MMSI. Changement frauduleux de pavillon.',
+  POSITION_JUMP:         'Saut de position > 100 km/min. Spoofing GPS ou erreur transponder.',
+  SPEED_ANOMALY:         'Vitesse anormale pour la catégorie. Données AIS suspectes.',
+  DARK_REAPPEARANCE:     'Réapparition post-silence + saut géographique. Transfert STS couvert suspecté.',
+};
+
+/* ── Drapeaux SVG ── */
+function flagImg(emojiFlag) {
+  if (!emojiFlag) return '';
+  try {
+    const cp = [...emojiFlag].map(c => c.codePointAt(0));
+    if (cp.length < 2) return '';
+    const cc = cp.map(p => String.fromCharCode(p - 0x1F1E6 + 65)).join('').toLowerCase();
+    if (!/^[a-z]{2}$/.test(cc)) return '';
+    return `<img class="card-flag" src="https://flagcdn.com/w20/${cc}.png" alt="${cc}" onerror="this.style.display='none'">`;
+  } catch { return ''; }
+}
+
+/* Globe */
+const MAX_SHIPS = 3000, REFRESH_MS = 350, MAX_AGE_S = 600;
+const ships  = new Map();
+const darkSet = new Set();
+let viewer=null, billboards=null, ringsBC=null, mapReady=false, dirty=false, rafPending=false;
+
+/* Pre-allocated Cesium objects — avoid GC pressure */
+const NEAR_FAR = new Cesium.NearFarScalar(500000, 2, 18000000, 0.5);
+const ringColor = new Cesium.Color(1, 1, 1, 0.85);
+const UNIT_Z = Cesium.Cartesian3.UNIT_Z;
+let lastPoolKey = '';
+
+const COL = { red:'#E5484D', orange:'#F5A623', green:'#2EB872', dark:'#6E7B8E' };
+function shipCol(d) {
+  if (d.alert_level === 'red')    return COL.red;
+  if (d.alert_level === 'orange') return COL.orange;
+  if (darkSet.has(String(d.mmsi))) return COL.dark;
+  return COL.green;
+}
+
+function initGlobe() {
+  viewer = new Cesium.Viewer('globe-wrap', {
+    terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+    baseLayerPicker:false, animation:false, timeline:false,
+    fullscreenButton:false, geocoder:false, homeButton:false,
+    sceneModePicker:false, navigationHelpButton:false,
+    infoBox:false, selectionIndicator:false,
+    creditContainer: document.createElement('div')
+  });
+  viewer.imageryLayers.removeAll();
+  viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: 'https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key=Y19Z8VyJecyhEn49J1TC',
+    maximumLevel: 20, credit: 'MapTiler'
+  }));
+  const sc = viewer.scene;
+  sc.backgroundColor = Cesium.Color.fromCssColorString('#000008');
+  sc.skyAtmosphere.show = true;
+  sc.sun.show = false; sc.moon.show = false;
+  sc.globe.enableLighting = false;
+  sc.globe.baseColor = Cesium.Color.fromCssColorString('#000010');
+  sc.globe.showGroundAtmosphere = true;
+  sc.skyAtmosphere.atmosphereLightIntensity = 5.0;
+  viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(5, 20, 22000000)});
+  viewer.resolutionScale = window.devicePixelRatio || 1;
+  billboards = sc.primitives.add(new Cesium.BillboardCollection());
+  ringsBC    = sc.primitives.add(new Cesium.BillboardCollection());
+
+  sc.requestRenderMode = true;
+  sc.maximumRenderTimeChange = Infinity;
+
+  /* Tooltip */
+  const tip = document.createElement('div');
+  tip.style.cssText = 'display:none;position:fixed;pointer-events:none;z-index:9999;';
+  document.body.appendChild(tip);
+  const mh = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  mh.setInputAction(mv => {
+    const p = sc.pick(mv.endPosition);
+    if (Cesium.defined(p) && p.id) {
+      const hd = ships.get(String(p.id));
+      if (hd) {
+        const col = shipCol(hd);
+        tip.innerHTML = `<div style="background:rgba(10,14,20,.97);border:1px solid #2A3441;border-radius:6px;padding:8px 12px;font-family:'Inter',sans-serif;font-size:12px;color:#E6EDF5;min-width:180px"><b style="color:${col};font-size:13px">${hd.name||'MMSI '+hd.mmsi}</b><br><span style="color:#5A6678">${hd.type||'Unknown'} &middot; ${hd.country||''}</span><br><span style="color:#5A6678">SOG <b style="color:#8B97A8">${hd.speed||0} kt</b> &middot; Score <b style="color:${col}">${hd.risk_score||0}/10</b></span></div>`;
+        tip.style.display = 'block';
+        tip.style.left = (mv.endPosition.x + 15) + 'px';
+        tip.style.top  = (mv.endPosition.y - 10) + 'px';
+        sc.canvas.style.cursor = 'pointer'; return;
+      }
+    }
+    tip.style.display = 'none'; sc.canvas.style.cursor = '';
+  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+  /* Click */
+  const ch = new Cesium.ScreenSpaceEventHandler(sc.canvas);
+  ch.setInputAction(mv => {
+    const p = sc.pick(mv.position);
+    if (!Cesium.defined(p) || !p.id) return;
+    const d = ships.get(String(p.id));
+    if (!d) return;
+    flyTo(d.lat ?? d.last_lat, d.lon ?? d.last_lon);
+    openVessel(d);
+  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+  /* Merged clock.onTick — rings + auto-rotate */
+  let rp = 0, autoRot = true, rotTmr;
+  sc.canvas.addEventListener('mousedown', () => {
+    autoRot = false; clearTimeout(rotTmr);
+    rotTmr = setTimeout(() => { autoRot = true; }, 12000);
+  });
+  viewer.clock.onTick.addEventListener(() => {
+    let needsRender = false;
+    if (ringsBC.length > 0) {
+      rp = (rp + 0.8) % 100;
+      const sc2 = 1 + rp * 0.015;
+      ringColor.alpha = 0.85 * (1 - rp / 100);
+      for (let i = 0; i < ringsBC.length; i++) {
+        const b = ringsBC.get(i); b.scale = sc2; b.color = ringColor;
+      }
+      needsRender = true;
+    }
+    if (autoRot && viewer.camera.positionCartographic.height > 4000000) {
+      sc.camera.rotate(UNIT_Z, -0.00012); needsRender = true;
+    }
+    if (needsRender) sc.requestRender();
+  });
+
+  mapReady = true; if (dirty) renderGlobe();
+}
+
+function scheduleRender() {
+  dirty = true; if (rafPending) return; rafPending = true;
+  setTimeout(() => { rafPending = false; if (!dirty) return; dirty = false; renderGlobe(); }, REFRESH_MS);
+}
+
+function renderGlobe() {
+  if (!mapReady || !billboards) { dirty = true; return; }
+  const now = Date.now() / 1000;
+  const pool = [...ships.values()].filter(d => d.lat != null && d.lon != null && (now - (d.ts_epoch||0)) < MAX_AGE_S && d.alert_level === 'orange');
+
+  const key = pool.map(d => d.mmsi + d.alert_level + Math.round(d.lat*10) + Math.round(d.lon*10)).join('|');
+  if (key === lastPoolKey) return;
+  lastPoolKey = key;
+
+  billboards.removeAll(); ringsBC.removeAll();
+  pool.forEach(d => {
+    const col = shipCol(d), r = 7;
+    billboards.add({ position: Cesium.Cartesian3.fromDegrees(d.lon, d.lat, 200), image: mkCircle(col, r), width: r*2+4, height: r*2+4, id: String(d.mmsi), scaleByDistance: NEAR_FAR });
+  });
+  if (viewer) viewer.scene.requestRender();
+}
+
+function flyTo(lat, lon) {
+  if (!viewer) return;
+  viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, 600000), duration: 1.2 });
+}
+
+/* ── Cards ── */
+let total = 0, filtered = 0, msgCount = 0, muted = true;
+
+function timeAgo(epoch) {
+  if (!epoch) return '';
+  const d = Math.floor(Date.now() / 1000 - epoch);
+  if (d < 60) return `il y a ${d}s`;
+  if (d < 3600) return `il y a ${Math.floor(d/60)} min`;
+  return `il y a ${Math.floor(d/3600)}h`;
+}
+
+function addCard(d) {
+  document.getElementById('empty').style.display = 'none';
+  const al = d.alert_details && d.alert_details[0] ? d.alert_details[0] : { label: 'Suspect', detail: '', code: '' };
+  const score = d.risk_score || 0;
+  const scorePct = Math.round(score / 10 * 100);
+  const card = document.createElement('div');
+  card.className = 'card flash';
+  const radioLine = (d.channel && d.freq && typeof d.freq.toFixed === 'function')
+    ? `<div class="card-radio">Ch<span class="val">${d.channel}</span> · <span class="val">${d.freq.toFixed(3)} MHz</span> · RSSI <span class="val">${d.rssi_dbm} dBm</span> · SNR <span class="val">${d.snr} dB</span> · CFO <span class="val">${d.cfo_hz > 0 ? '+' : ''}${d.cfo_hz} Hz</span></div>` : '';
+  const fpLine = d.fp_count
+    ? `<div class="card-fp">${d.fp_count > 1 ? `Revu ${d.fp_count}× depuis ${d.fp_first_seen} · dérive CFO ${d.fp_cfo_drift} Hz` : `1re détection · CFO ref ${d.fp_cfo_ref > 0 ? '+' : ''}${d.fp_cfo_ref} Hz`}</div>` : '';
+
+  card.innerHTML = `
+    <div class="card-header">
+      <div class="card-name-wrap">
+        ${flagImg(d.flag)}
+        <span class="card-name">${d.name || 'MMSI ' + d.mmsi}</span>
+      </div>
+      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+    </div>
+    <div class="card-meta">
+      <span class="mono">${d.mmsi}</span><span class="sep">·</span>${d.country || '—'}<span class="sep">·</span>${d.type || '—'}<span class="sep">·</span><span class="mono">${d.speed || 0} kt</span><span class="sep">·</span><span class="mono">${(d.lat||0).toFixed(2)}°, ${(d.lon||0).toFixed(2)}°</span>
+    </div>
+    <div class="card-score-row">
+      <div class="badge-criteria">1 critère</div>
+      <span class="score-val">${score.toFixed(1)}/10</span>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${scorePct}%"></div></div>
+    </div>
+    <div class="criteria-list">
+      <div>
+        <div class="crit-title-row">
+          <div class="crit-num">1</div>
+          <div class="crit-title">${al.label}</div>
+        </div>
+        <div class="crit-body">${al.detail}</div>
+        ${CAUSES[al.code] ? `<div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${CAUSES[al.code]}</span></div>` : ''}
+      </div>
+    </div>
+    ${radioLine || fpLine ? `<div class="card-footer">${radioLine}${fpLine}</div>` : ''}`;
+  card.onclick = () => flyTo(d.lat, d.lon);
+  const c = document.getElementById('cards');
+  c.insertBefore(card, c.firstChild);
+  while (c.children.length > 61) c.removeChild(c.lastChild);
+}
+
+function clearCards() {
+  document.getElementById('cards').innerHTML = '<div class="empty-state" id="empty">En attente de navires suspects…</div>';
+}
+
+/* Modal fiche navire */
+function openVessel(d) {
+  const score = d.risk_score || 0;
+  const scoreCol = score >= 6 ? 'var(--status-critical)' : 'var(--status-warning)';
+  document.getElementById('vessel-title').textContent = (d.name || 'MMSI ' + d.mmsi);
+  document.getElementById('vessel-subtitle').textContent = `${d.mmsi} · ${d.country || '—'} · ${d.type || '—'} · ${(d.lat||0).toFixed(4)}°, ${(d.lon||0).toFixed(4)}°`;
+  let h = `<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg-elevated);border-radius:var(--radius-sm);border:1px solid var(--border-subtle);margin-bottom:4px">
+    <span style="font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-tertiary)">Score risque</span>
+    <span style="font-size:1.1rem;font-weight:700;color:${scoreCol};font-family:var(--font-mono)">${score}/10</span>
+    <div style="flex:1;height:4px;background:var(--bg-base);border-radius:2px;overflow:hidden"><div style="width:${score*10}%;height:100%;background:${scoreCol};border-radius:2px"></div></div>
+  </div>`;
+  (d.alert_details || []).forEach((al, i) => {
+    h += `<div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-left:3px solid var(--status-warning);border-radius:var(--radius-sm);padding:10px 12px">
+      <div style="font-weight:600;font-size:var(--fs-sm);color:var(--text-primary);margin-bottom:4px">${al.label}</div>
+      <div style="font-size:var(--fs-xs);color:var(--text-secondary);line-height:1.6">${al.detail}</div>
+      ${CAUSES[al.code] ? `<div style="margin-top:6px;font-size:var(--fs-xs);font-style:italic;color:var(--text-tertiary)"><b style="color:var(--accent-cyan)">Cause :</b> ${CAUSES[al.code]}</div>` : ''}
+    </div>`;
+  });
+  document.getElementById('vessel-body').innerHTML = h;
+  document.getElementById('vessel-overlay').classList.add('open');
+}
+function closeVessel() { document.getElementById('vessel-overlay').classList.remove('open'); }
+
+/* Audio */
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('mute-btn');
+  btn.textContent = muted ? 'Muet' : 'Son';
+  btn.className = muted ? 'sb-btn muted' : 'sb-btn';
+}
+function beep(f=440, dur=0.12, vol=0.2) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = f;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+/* WebSocket */
+function connect() {
+  const ws  = new WebSocket('ws://localhost:8765');
+  const dot = document.getElementById('ws-dot');
+  const lbl = document.getElementById('status');
+  ws.onopen  = () => { dot.className = 'ws-dot ok'; lbl.textContent = 'En ligne'; };
+  ws.onclose = () => { dot.className = 'ws-dot err'; lbl.textContent = 'Reconnexion…'; setTimeout(connect, 3000); };
+  ws.onmessage = ({ data }) => {
+    const d = JSON.parse(data);
+    filtered++; msgCount++;
+    document.getElementById('s-filtered').textContent = filtered;
+
+    if (d.alert_level === 'red') {
+      const b = document.getElementById('nav-badge');
+      b.style.display = 'inline-block';
+      b.textContent = parseInt(b.textContent || '0') + 1;
+    }
+
+    if (d.event_type === 'dark_shipping') { d.lat = d.last_lat; d.lon = d.last_lon; darkSet.add(String(d.mmsi)); }
+    else if (d.event_type === 'ais') { darkSet.delete(String(d.mmsi)); }
+
+    if (d.lat && d.lon && d.alert_level === 'orange') ships.set(String(d.mmsi), d);
+    else ships.delete(String(d.mmsi));
+
+    if (ships.size > MAX_SHIPS) {
+      const oldest = [...ships.entries()].sort((a,b) => (a[1].ts_epoch||0) - (b[1].ts_epoch||0));
+      for (let i = 0; i < oldest.length - MAX_SHIPS; i++) ships.delete(oldest[i][0]);
+    }
+    scheduleRender();
+
+    if (d.event_type === 'loitering') {
+      beep(440, 0.2, 0.25); total++;
+      document.getElementById('s-total').textContent = total;
+      const lo = Object.assign({}, d, { lat: d.last_lat, lon: d.last_lon, type:'—', speed:'—', channel:null, freq:{toFixed:()=>'—'}, rssi_dbm:'—', snr:'—', cfo_hz:0, power:'—', fp_count:0 });
+      addCard(lo); return;
+    }
+    if (d.alert_level !== 'orange') return;
+    if (d.suppress_card) return;
+    beep(440, 0.12, 0.2); total++;
+    document.getElementById('s-total').textContent = total;
+    addCard(d);
+  };
+}
+
+/* UTC clock */
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('utc-clock').textContent =
+    n.getUTCHours().toString().padStart(2,'0') + ':' +
+    n.getUTCMinutes().toString().padStart(2,'0') + ':' +
+    n.getUTCSeconds().toString().padStart(2,'0');
+}, 1000);
+
+setInterval(() => { document.getElementById('s-rate').textContent = msgCount; msgCount = 0; }, 1000);
+setInterval(() => { document.querySelectorAll('.card-time[data-epoch]').forEach(el => el.textContent = timeAgo(+el.dataset.epoch)); }, 30000);
+
+initGlobe();
+connect();
+</script>
+</body>
+</html>
