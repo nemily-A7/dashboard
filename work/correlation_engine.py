@@ -217,6 +217,8 @@ class CorrelationEngine:
         self._pattern_a(dark)
         self._pattern_b(dark, evts)
         self._pattern_c(loiter)
+        self._pattern_d(evts)
+        self._pattern_e(evts)
         self._pattern_f(evts)
         self._pattern_g(evts)
 
@@ -343,6 +345,151 @@ class CorrelationEngine:
                        lat_c, lon_c,
                        min(e['ts'] for e in group), max(e['ts'] for e in group),
                        zone, details, sig_extra=",".join(sorted(str(e['mmsi']) for e in group)))
+
+    # ── Pattern D — FLOTTILLE_FANTOME ────────────────────────────────────────
+    def _pattern_d(self, evts):
+        """Vessels with sequential MMSIs (same operator batch) that have recent
+        flag changes or suspicious ownership shifts."""
+        # Group events by MMSI (keep latest per MMSI)
+        by_mmsi = {}
+        for e in evts:
+            m = str(e['mmsi'])
+            if m not in by_mmsi or e['ts'] > by_mmsi[m]['ts']:
+                by_mmsi[m] = e
+        vessels = list(by_mmsi.values())
+        if len(vessels) < 3:
+            return
+
+        # Sort numerically, look for runs of sequential MMSIs (diff ≤ 10)
+        def mmsi_int(e):
+            try: return int(e['mmsi'])
+            except: return 0
+        vessels.sort(key=mmsi_int)
+
+        i = 0
+        while i < len(vessels):
+            group = [vessels[i]]
+            for j in range(i + 1, len(vessels)):
+                prev = mmsi_int(vessels[j - 1])
+                curr = mmsi_int(vessels[j])
+                if 1 <= curr - prev <= 10:
+                    group.append(vessels[j])
+                else:
+                    break
+            if len(group) >= 3:
+                # Score based on flag changes and high-risk flags in the group
+                flag_codes = [str(e.get('name', '') or '')[:2].upper() for e in group]
+                flag_hit   = flag_modifier(flag_codes)
+                has_flag_change = any(
+                    any('FLAG' in str(d.get('code', '')).upper()
+                        for d in e.get('alert_details', []))
+                    for e in group
+                )
+                lat_c, lon_c = centroid([(e['lat'], e['lon']) for e in group])
+                mod, zone    = zone_modifier(lat_c, lon_c)
+                conf = 80 + mod + flag_hit
+                if has_flag_change:
+                    conf += 10
+                if any(str(e['mmsi']) in self.watchlist for e in group):
+                    conf += 15
+                mmsi_run = [str(mmsi_int(e)) for e in group]
+                details = {
+                    'navires': [{'mmsi': e['mmsi'], 'name': e.get('name', '—')} for e in group],
+                    'mmsi_sequence': mmsi_run,
+                    'flag_change_detected': has_flag_change,
+                    'description': (
+                        f"{len(group)} navires avec MMSIs séquentiels ({mmsi_run[0]}…{mmsi_run[-1]}) "
+                        f"— opérateur commun probable, flottille fantôme suspectée."
+                    ),
+                }
+                self._save('FLOTTILLE_FANTOME', conf,
+                           [e['mmsi'] for e in group], [e['id'] for e in group],
+                           lat_c, lon_c,
+                           min(e['ts'] for e in group), max(e['ts'] for e in group),
+                           zone, details,
+                           sig_extra=",".join(sorted(mmsi_run)))
+            i += max(1, len(group))
+
+    # ── Pattern E — ROUTE_ABERRANTE ───────────────────────────────────────────
+    def _pattern_e(self, evts):
+        """Vessels deviating significantly from declared AIS destination or
+        lingering in a high-risk zone well beyond normal transit time."""
+        PATTERN_E_MIN_LINGER_H = 6
+        PATTERN_E_MIN_DEVIAT_NM = 200
+
+        for e in evts:
+            codes   = e.get('alert_codes', [])
+            details = e.get('alert_details', [])
+
+            # Check for explicit deviation / destination mismatch codes
+            has_deviation = any(
+                any(k in str(d.get('code', '')).upper()
+                    for k in ('DEVIATION', 'DESTINATION', 'ROUTE', 'COURSE'))
+                for d in details
+            )
+
+            # Check for prolonged loitering in a high-risk zone
+            in_risk_zone = False
+            zone_name    = None
+            mod, zn = zone_modifier(e['lat'], e['lon'])
+            if mod > 0:
+                in_risk_zone = True
+                zone_name    = zn
+
+            if not has_deviation and not in_risk_zone:
+                continue
+
+            # Estimate loiter/silence duration from events on same MMSI
+            same_mmsi = [x for x in evts if x['mmsi'] == e['mmsi']]
+            if len(same_mmsi) < 2:
+                continue
+            same_mmsi.sort(key=lambda x: x['ts'])
+            t_first = parse_ts(same_mmsi[0]['ts'])
+            t_last  = parse_ts(same_mmsi[-1]['ts'])
+            if not t_first or not t_last:
+                continue
+            span_h = (t_last - t_first).total_seconds() / 3600
+
+            if span_h < PATTERN_E_MIN_LINGER_H and not has_deviation:
+                continue
+
+            # Estimate displacement
+            pts   = [(x['lat'], x['lon']) for x in same_mmsi if x['lat'] and x['lon']]
+            if len(pts) < 2:
+                continue
+            disp_nm = haversine_nm(pts[0][0], pts[0][1], pts[-1][0], pts[-1][1])
+
+            lat_c, lon_c = centroid(pts)
+            modz, zone   = zone_modifier(lat_c, lon_c)
+            conf = 65 + modz
+            if has_deviation:   conf += 10
+            if in_risk_zone:    conf += 10
+            if span_h >= 12:    conf += 5
+            if str(e['mmsi']) in self.watchlist:
+                conf += 15
+
+            details_out = {
+                'mmsi':            e['mmsi'],
+                'name':            e.get('name', '—'),
+                'span_h':          round(span_h, 1),
+                'displacement_nm': round(disp_nm, 1),
+                'in_risk_zone':    in_risk_zone,
+                'has_deviation':   has_deviation,
+                'description': (
+                    f"Navire {e.get('name','MMSI '+str(e['mmsi']))} en zone {zone or 'inconnue'} "
+                    f"depuis {round(span_h,1)}h — déplacement {round(disp_nm,1)} NM, "
+                    f"{'déviation de route détectée' if has_deviation else 'stationnement prolongé'}"
+                    f"{' zone à risque' if in_risk_zone else ''}."
+                ),
+            }
+            mmsi_str = str(e['mmsi'])
+            hour_bucket = str(same_mmsi[0]['ts'])[:13]
+            self._save('ROUTE_ABERRANTE', conf,
+                       [e['mmsi']], [x['id'] for x in same_mmsi],
+                       lat_c, lon_c,
+                       same_mmsi[0]['ts'], same_mmsi[-1]['ts'],
+                       zone, details_out,
+                       sig_extra=mmsi_str + hour_bucket)
 
     # ── Pattern F — CASCADE_TEMPORELLE ───────────────────────────────────────
     def _pattern_f(self, evts):

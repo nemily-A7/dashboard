@@ -727,6 +727,32 @@ body::before {
 .layer-btn.active { color: var(--text-primary); }
 .layer-btn.active .layer-dot { opacity: 1; }
 .layer-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; opacity: 0.28; transition: opacity 120ms; }
+.layer-sep { height: 1px; background: var(--border-subtle); margin: 4px 6px; }
+
+/* ── Globe vignettes satellites (ACQUISITIONS RÉCENTES) ── */
+.sat-globe-vig {
+  position: fixed; z-index: 88; pointer-events: auto;
+  width: 120px; transform: translate(-50%, -100%) translateY(-8px);
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,.7);
+  display: none;
+}
+.sat-globe-vig.visible { display: block; animation: satgv-in 200ms ease-out; }
+@keyframes satgv-in { from { opacity:0; transform: translate(-50%,-100%) translateY(-2px); } to { opacity:1; transform: translate(-50%,-100%) translateY(-8px); } }
+.sat-globe-vig::after {
+  content: ''; position: absolute; left: 50%; bottom: -5px;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 5px solid transparent; border-right: 5px solid transparent;
+  border-top: 5px solid var(--border-default);
+}
+.sgv-thumb { width: 100%; height: 68px; object-fit: cover; display: block; background: var(--bg-void); }
+.sgv-footer { padding: 4px 6px; display: flex; flex-direction: column; gap: 1px; }
+.sgv-name { font-family: var(--font-ui); font-size: 9px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: .04em; }
+.sgv-acq  { font-family: var(--font-mono); font-size: 8px; color: var(--text-tertiary); }
+.sgv-btn  { margin: 0 4px 5px; padding: 3px 0; width: calc(100% - 8px); background: rgba(79,195,220,.1); border: 1px solid rgba(79,195,220,.3); border-radius: 2px; color: var(--accent-cyan); font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: .08em; cursor: pointer; transition: all 80ms; }
+.sgv-btn:hover { background: rgba(79,195,220,.2); }
 
 /* ── Réticule clic globe ── */
 #click-reticle {
@@ -870,6 +896,47 @@ body::before {
 .satm-tl-cloud.ok   { color: var(--status-ok); }
 .satm-tl-cloud.warn { color: var(--status-warning); }
 .satm-tl-cloud.bad  { color: var(--status-critical); }
+/* ── Lecteur timelapse ── */
+.satm-tl-player {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 10px; border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0; background: var(--bg-elevated);
+}
+.satm-tl-play {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(79,195,220,.12); border: 1px solid rgba(79,195,220,.4);
+  color: var(--accent-cyan); font-size: 11px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 80ms;
+}
+.satm-tl-play:hover { background: rgba(79,195,220,.25); }
+.satm-tl-play.playing::before { content: '⏸'; }
+.satm-tl-play:not(.playing)::before { content: '▶'; }
+.satm-tl-progress { flex: 1; height: 3px; background: var(--border-subtle); border-radius: 2px; overflow: hidden; cursor: pointer; position: relative; }
+.satm-tl-prog-fill { height: 100%; background: var(--accent-cyan); border-radius: 2px; transition: width 200ms linear; width: 0%; }
+.satm-tl-speed {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  color: var(--text-tertiary); background: none; border: 1px solid var(--border-default);
+  border-radius: 2px; padding: 2px 5px; cursor: pointer; transition: all 80ms;
+}
+.satm-tl-speed:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+/* ── Canvas détection IA ── */
+.satm-ai-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 4; display: none;
+}
+.satm-ai-canvas.active { display: block; }
+.satm-ai-toggle {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  letter-spacing: .06em; color: var(--text-tertiary);
+  background: none; border: 1px solid var(--border-default);
+  border-radius: 2px; padding: 2px 7px; cursor: pointer;
+  transition: all 80ms;
+}
+.satm-ai-toggle.active { color: var(--status-ok); border-color: rgba(46,184,114,.5); background: rgba(46,184,114,.08); }
+.satm-ai-toggle:not(.active):hover { border-color: var(--border-strong); color: var(--text-secondary); }
+
 /* Traitement image */
 .satm-treatment { display: flex; flex-direction: column; gap: 0; padding: 8px 0; }
 .satm-treat-btn {
@@ -996,6 +1063,22 @@ body::before {
   letter-spacing: .1em; cursor: pointer; transition: all 120ms;
 }
 .satm-hd-btn:hover { background: rgba(212,162,76,.16); border-color: rgba(212,162,76,.45); }
+/* ── Overlays spéciaux vignette (ÉTAPE 8) ── */
+.sat-dark-ring {
+  position: absolute; inset: 0; pointer-events: none; z-index: 4;
+}
+@keyframes dark-expand {
+  0%   { transform: scale(0.5); opacity: 0.9; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+.sat-dark-ring circle.expand {
+  animation: dark-expand 2.4s ease-out infinite;
+  transform-origin: 50% 50%;
+}
+.sat-sts-overlay {
+  position: absolute; inset: 0; pointer-events: none; z-index: 4;
+}
+
 /* Loading state in right/left columns */
 .satm-loading { padding: 20px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .satm-loading-spinner { width: 20px; height: 20px; border: 2px solid var(--border-subtle); border-top-color: var(--accent-cyan); border-radius: 50%; animation: spin 0.8s linear infinite; }
@@ -1023,6 +1106,9 @@ body::before {
   <button class="layer-btn"        data-layer="darkZones" onclick="toggleLayer('darkZones')"><span class="layer-dot" style="background:var(--status-dark)"></span>Dark zones</button>
   <button class="layer-btn"        data-layer="riskZones" onclick="toggleLayer('riskZones')"><span class="layer-dot" style="background:var(--status-critical)"></span>Zones à risque</button>
   <button class="layer-btn"        data-layer="worldEez"  onclick="toggleLayer('worldEez')"><span class="layer-dot" style="background:#7B9EC4"></span>ZEE mondiales</button>
+  <div class="layer-sep"></div>
+  <button class="layer-btn"        data-layer="satLayer"  onclick="toggleLayer('satLayer')"><span class="layer-dot" style="background:var(--accent-primary)"></span>Fond satellite</button>
+  <button class="layer-btn"        data-layer="satAcq"    onclick="toggleLayer('satAcq')"><span class="layer-dot" style="background:var(--accent-cyan)"></span>Acquisitions récentes</button>
 </div>
 <!-- Réticule clic globe -->
 <div id="click-reticle"></div>
@@ -1274,9 +1360,9 @@ const WORLD_PATHS = `
   <path d="M318,20 L328,18 L332,28 L322,30 Z"/>
 `;
 
-function satVignetteHtml(lat, lon, cid) {
+function satVignetteHtml(lat, lon, cid, eventType) {
   if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) return '';
-  return `<div class="sat-vignette" id="sat-${cid}" data-lat="${lat}" data-lon="${lon}" onclick="event.stopPropagation()">
+  return `<div class="sat-vignette" id="sat-${cid}" data-lat="${lat}" data-lon="${lon}" data-evt="${eventType||''}" onclick="event.stopPropagation()">
     <div class="sat-skeleton">
       <div class="sat-skel-icon">⊕</div>
       <div class="sat-skel-text">CHARGEMENT IMAGERIE SATELLITE…</div>
@@ -1317,6 +1403,11 @@ function _renderSatVignette(el, snap, cid, lat, lon, activeSensor) {
     : '—';
   const demoBanner = snap.demo_mode
     ? `<div class="sat-demo-banner">ENVIRONNEMENT DÉMONSTRATION</div>` : '';
+
+  /* ÉTAPE 8 — overlays spéciaux selon type d'événement */
+  const eventType = el.dataset.evt || '';
+  const specialOverlay = _buildSpecialOverlay(eventType);
+
   el.innerHTML = `
     <img class="sat-img" src="${snap.image_url}" loading="lazy" decoding="async" style="opacity:0" onload="this.style.opacity='1'"/>
     <svg class="sat-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -1328,6 +1419,7 @@ function _renderSatVignette(el, snap, cid, lat, lon, activeSensor) {
       <circle cx="50" cy="50" r="1.4" fill="rgba(79,195,220,.9)"/>
       <text x="71" y="32" font-family="monospace" font-size="4.5" fill="rgba(79,195,220,.55)">1 NM</text>
     </svg>
+    ${specialOverlay}
     <div class="sat-top-bar">
       <span class="sat-sensor-name">${sensorLabel} · ${resLabel}</span>
       <span class="sat-age">${acqStr}</span>
@@ -1342,6 +1434,36 @@ function _renderSatVignette(el, snap, cid, lat, lon, activeSensor) {
       </div>
       <button class="sat-agrandir" onclick="event.stopPropagation();openSatModal(${cid},${lat},${lon})">AGRANDIR ⤢</button>
     </div>`;
+}
+
+/* ── ÉTAPE 8 — Overlays spéciaux vignette ── */
+function _buildSpecialOverlay(eventType) {
+  if (eventType === 'dark_shipping' || eventType === 'dark') {
+    /* Cercle d'incertitude croissant depuis la dernière position connue */
+    return `<svg class="sat-dark-ring" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <circle class="expand" cx="50" cy="50" r="12" fill="none"
+        stroke="rgba(110,123,142,.7)" stroke-width="0.8" stroke-dasharray="3,3"/>
+      <circle cx="50" cy="50" r="3" fill="none"
+        stroke="rgba(110,123,142,.9)" stroke-width="1"/>
+      <circle cx="50" cy="50" r="1.2" fill="rgba(110,123,142,1)"/>
+      <text x="36" y="74" font-family="monospace" font-size="4" fill="rgba(110,123,142,.8)">ZONE INCERTITUDE</text>
+    </svg>`;
+  }
+  if (eventType === 'sts') {
+    /* Deux boîtes reliées représentant les deux navires STS */
+    return `<svg class="sat-sts-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <rect x="26" y="43" width="16" height="8" rx="1"
+        fill="none" stroke="rgba(245,166,35,.75)" stroke-width="0.9"/>
+      <rect x="58" y="46" width="16" height="8" rx="1"
+        fill="none" stroke="rgba(245,166,35,.75)" stroke-width="0.9"/>
+      <line x1="42" y1="47" x2="58" y2="50"
+        stroke="rgba(245,166,35,.55)" stroke-width="0.7" stroke-dasharray="2,1.5"/>
+      <text x="42" y="40" font-family="monospace" font-size="3.8" fill="rgba(245,166,35,.8)">STS</text>
+      <text x="30" y="58" font-family="monospace" font-size="3.2" fill="rgba(245,166,35,.6)">V1</text>
+      <text x="62" y="61" font-family="monospace" font-size="3.2" fill="rgba(245,166,35,.6)">V2</text>
+    </svg>`;
+  }
+  return '';
 }
 
 async function switchSatSensor(cid, sensor, btn) {
@@ -1406,6 +1528,12 @@ function openSatModal(cid, lat, lon) {
 }
 
 function closeSatModal() {
+  _stopTimelapse();
+  _aiActive = false;
+  const aiBtn = document.getElementById('satm-ai-btn');
+  const aiCvs = document.getElementById('satm-ai-canvas');
+  if (aiBtn) aiBtn.classList.remove('active');
+  if (aiCvs) { aiCvs.classList.remove('active'); const ctx = aiCvs.getContext('2d'); ctx.clearRect(0,0,aiCvs.width,aiCvs.height); }
   document.getElementById('satm-overlay').classList.remove('open');
 }
 
@@ -1444,8 +1572,12 @@ async function _loadSatModalContent(cid, lat, lon, sensor) {
 function _renderSatTimeline(items, lat, lon) {
   const el = document.getElementById('satm-timeline');
   if (!items || !items.length) {
-    el.innerHTML = '<div class="satm-vessel-empty">Aucune acquisition disponible</div>'; return;
+    el.innerHTML = '<div class="satm-vessel-empty">Aucune acquisition disponible</div>';
+    _tlItems = []; return;
   }
+  _tlItems = items;
+  _tlIdx   = 0;
+  _setTlProgress(0);
   el.innerHTML = items.map((item, i) => {
     const d = item.acquired_at ? new Date(item.acquired_at) : null;
     const dateStr = d ? d.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}) + ' · ' + d.toISOString().slice(11,16) : '—';
@@ -1556,6 +1688,241 @@ function toggleTreatment(btn, name) {
 function activateTool(name) {
   document.querySelectorAll('.satm-tool-btn').forEach(b => b.style.background = '');
   /* placeholder for future measurement implementation */
+}
+
+/* ══════════════════════════════════════════════════════════
+   ÉTAPE 6 — Lecteur Timelapse
+══════════════════════════════════════════════════════════ */
+let _tlPlaying = false, _tlIdx = 0, _tlSpeed = 1, _tlTimer = null, _tlItems = [];
+const TL_SPEEDS = [0.5, 1, 2];
+const TL_INTERVAL_MS = 1800; // base interval between frames
+
+function _setTlProgress(idx) {
+  const total = _tlItems.length || 1;
+  const pct   = total > 1 ? (idx / (total - 1)) * 100 : 0;
+  const fill = document.getElementById('satm-tl-fill');
+  if (fill) fill.style.width = pct + '%';
+}
+
+function _advanceTimelapse() {
+  if (!_tlItems.length) return;
+  _tlIdx = (_tlIdx + 1) % _tlItems.length;
+  const items = document.querySelectorAll('#satm-timeline .satm-tl-item');
+  const item  = items[_tlIdx];
+  if (item) {
+    document.querySelectorAll('#satm-timeline .satm-tl-item').forEach(b => b.classList.remove('active'));
+    item.classList.add('active');
+    item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    _renderModalGrid(_satmLat, _satmLon, _satmGridZoom, _satmGridSize);
+  }
+  _setTlProgress(_tlIdx);
+}
+
+function toggleTimelapse() {
+  const btn = document.getElementById('satm-tl-playbtn');
+  if (!btn) return;
+  _tlPlaying = !_tlPlaying;
+  btn.classList.toggle('playing', _tlPlaying);
+  if (_tlPlaying) {
+    _tlTimer = setInterval(_advanceTimelapse, Math.round(TL_INTERVAL_MS / _tlSpeed));
+  } else {
+    clearInterval(_tlTimer); _tlTimer = null;
+  }
+}
+
+function cycleTimelapseSpeed() {
+  const idx = TL_SPEEDS.indexOf(_tlSpeed);
+  _tlSpeed = TL_SPEEDS[(idx + 1) % TL_SPEEDS.length];
+  const btn = document.getElementById('satm-tl-spdbtn');
+  if (btn) btn.textContent = _tlSpeed + '×';
+  if (_tlPlaying) {
+    clearInterval(_tlTimer);
+    _tlTimer = setInterval(_advanceTimelapse, Math.round(TL_INTERVAL_MS / _tlSpeed));
+  }
+}
+
+function seekTimelapse(evt) {
+  const bar   = document.getElementById('satm-tl-prog');
+  if (!bar || !_tlItems.length) return;
+  const rect  = bar.getBoundingClientRect();
+  const pct   = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+  _tlIdx = Math.round(pct * (_tlItems.length - 1));
+  _setTlProgress(_tlIdx);
+  const items = document.querySelectorAll('#satm-timeline .satm-tl-item');
+  document.querySelectorAll('#satm-timeline .satm-tl-item').forEach(b => b.classList.remove('active'));
+  if (items[_tlIdx]) {
+    items[_tlIdx].classList.add('active');
+    items[_tlIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  _renderModalGrid(_satmLat, _satmLon, _satmGridZoom, _satmGridSize);
+}
+
+function _stopTimelapse() {
+  clearInterval(_tlTimer); _tlTimer = null; _tlPlaying = false;
+  const btn = document.getElementById('satm-tl-playbtn');
+  if (btn) btn.classList.remove('playing');
+}
+
+/* ══════════════════════════════════════════════════════════
+   ÉTAPE 7 — Détection IA navires (mock)
+══════════════════════════════════════════════════════════ */
+let _aiActive = false;
+
+function toggleAIDetection() {
+  const btn    = document.getElementById('satm-ai-btn');
+  const canvas = document.getElementById('satm-ai-canvas');
+  if (!btn || !canvas) return;
+  _aiActive = !_aiActive;
+  btn.classList.toggle('active', _aiActive);
+  canvas.classList.toggle('active', _aiActive);
+  if (_aiActive) _drawAIDetections();
+  else {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function _drawAIDetections() {
+  const canvas = document.getElementById('satm-ai-canvas');
+  const wrap   = document.getElementById('satm-img-wrap');
+  if (!canvas || !wrap) return;
+  const W = wrap.offsetWidth, H = wrap.offsetHeight;
+  canvas.width  = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+
+  /* Seed deterministic from lat/lon so same position always shows same boxes */
+  const seed = Math.abs(Math.round((_satmLat || 0) * 1000 + (_satmLon || 0) * 100)) % 9973;
+  const rng  = _mkRng(seed);
+
+  const nVessels = 2 + (seed % 4);
+  for (let i = 0; i < nVessels; i++) {
+    const cx = 0.15 + rng() * 0.70;
+    const cy = 0.15 + rng() * 0.70;
+    const lengthPx  = 18 + rng() * 28;
+    const widthPx   = 5  + rng() * 8;
+    const angleDeg  = rng() * 360;
+    const angleRad  = angleDeg * Math.PI / 180;
+    const conf      = 0.72 + rng() * 0.27;
+    const confStr   = Math.round(conf * 100) + '%';
+    const lenM      = Math.round(60 + rng() * 220);
+
+    /* Rotated bounding box */
+    const px = cx * W, py = cy * H;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angleRad);
+
+    const col = conf > 0.9 ? '#E5484D' : conf > 0.8 ? '#F5A623' : '#2EB872';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeRect(-lengthPx / 2, -widthPx / 2, lengthPx, widthPx);
+    ctx.setLineDash([]);
+
+    /* Bow marker */
+    ctx.beginPath();
+    ctx.moveTo(lengthPx / 2, 0);
+    ctx.lineTo(lengthPx / 2 - 5, -widthPx / 2);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.restore();
+
+    /* Label */
+    ctx.fillStyle = 'rgba(5,7,10,.75)';
+    const labelW = 80, labelH = 30;
+    ctx.fillRect(px + 6, py - labelH / 2, labelW, labelH);
+    ctx.fillStyle = col;
+    ctx.font = 'bold 9px "JetBrains Mono", monospace';
+    ctx.fillText(`NAVIRE ~${lenM}m`, px + 10, py + 1);
+    ctx.fillStyle = 'rgba(230,237,245,.6)';
+    ctx.font = '8px "JetBrains Mono", monospace';
+    ctx.fillText(`CONF ${confStr} · DÉMO`, px + 10, py + 12);
+  }
+}
+
+function _mkRng(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+/* ══════════════════════════════════════════════════════════
+   ÉTAPE 5 — Globe: Fond satellite + Acquisitions récentes
+══════════════════════════════════════════════════════════ */
+const _satGlobeVigs  = new Map();   // mmsi → { el, lat, lon, snap }
+let   _satGlobeActive = false;
+
+function _initSatGlobeOverlays() {
+  if (!viewer) return;
+  /* postRender: reposition all visible vignettes over their vessel */
+  viewer.scene.postRender.addEventListener(() => {
+    if (!_satGlobeActive) return;
+    _satGlobeVigs.forEach(({ el, lat, lon }) => {
+      const cart = Cesium.Cartesian3.fromDegrees(lon, lat);
+      const win  = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, cart);
+      if (!win) { el.style.display = 'none'; return; }
+      /* Hide if behind globe */
+      const cam  = viewer.camera.positionCartographic.height;
+      const dot  = Cesium.Cartesian3.dot(
+        Cesium.Cartesian3.normalize(cart, new Cesium.Cartesian3()),
+        Cesium.Cartesian3.normalize(viewer.camera.position, new Cesium.Cartesian3())
+      );
+      if (dot < 0) { el.style.display = 'none'; return; }
+      el.style.display = '';
+      el.style.left = Math.round(win.x) + 'px';
+      el.style.top  = Math.round(win.y) + 'px';
+    });
+  });
+}
+
+async function _loadSatGlobeVig(mmsi, lat, lon, name) {
+  if (_satGlobeVigs.has(String(mmsi))) return;
+  const key = lat.toFixed(3) + '_' + lon.toFixed(3);
+  let snap = _satSnapCache.get(key);
+  if (!snap) {
+    try {
+      const r = await fetch(`/api/satellite/snapshot?lat=${lat}&lon=${lon}&sensor=s2`);
+      snap = await r.json();
+      _satSnapCache.set(key, snap);
+    } catch(e) { return; }
+  }
+  const acqDate = snap.acquired_at ? new Date(snap.acquired_at) : null;
+  const acqStr  = acqDate ? acqDate.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}) + ' ' + acqDate.toISOString().slice(11,16) + ' UTC' : 'DATE INCONNUE';
+
+  const el  = document.createElement('div');
+  el.className = 'sat-globe-vig visible';
+  el.style.display = 'none';
+  el.innerHTML = `
+    <img class="sgv-thumb" src="${snap.image_url}" loading="eager" onerror="this.style.background='#05070A'"/>
+    <div class="sgv-footer">
+      <div class="sgv-name">${(name || 'MMSI ' + mmsi).slice(0, 16)}</div>
+      <div class="sgv-acq">${acqStr}</div>
+    </div>
+    <button class="sgv-btn" onclick="openSatModal('_glob_${mmsi}',${lat},${lon})">INSPECTER ⤢</button>`;
+  document.body.appendChild(el);
+  _satGlobeVigs.set(String(mmsi), { el, lat, lon, snap });
+}
+
+function _clearSatGlobeVigs() {
+  _satGlobeVigs.forEach(({ el }) => el.remove());
+  _satGlobeVigs.clear();
+}
+
+function _refreshSatGlobeOverlays() {
+  if (!_satGlobeActive) return;
+  _clearSatGlobeVigs();
+  ships.forEach((d, mmsi) => {
+    const lat = d.lat ?? d.last_lat;
+    const lon = d.lon ?? d.last_lon;
+    if (lat != null && lon != null)
+      _loadSatGlobeVig(mmsi, lat, lon, d.name);
+  });
 }
 
 /* ── Grille de tuiles haute résolution ── */
@@ -1871,6 +2238,7 @@ function initGlobe() {
 
   mapReady = true; if (dirty) renderGlobe();
   initLayers();
+  _initSatGlobeOverlays();
 }
 
 const NEAR_FAR = new Cesium.NearFarScalar(500000, 2, 18000000, 0.5);
@@ -1980,7 +2348,7 @@ function addCard(d) {
       <span class="mono">${d.speed} kt</span><span class="sep">·</span>
       <span class="mono">${d.lat.toFixed(2)}°, ${d.lon.toFixed(2)}°</span>
     </div>
-    ${satVignetteHtml(d.lat, d.lon, cid)}
+    ${satVignetteHtml(d.lat, d.lon, cid, d.event_type)}
     <div class="card-score-row">
       <span class="badge-criteria">${n} CRITÈRE${n>1?'S':''}</span>
       <span class="score-val">${(d.risk_score||0).toFixed(1)}/10</span>
@@ -2034,7 +2402,7 @@ function addDarkCard(d) {
       <span>${d.country||''}</span><span class="sep">·</span>
       <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
     </div>
-    ${satVignetteHtml(d.last_lat, d.last_lon, cid)}
+    ${satVignetteHtml(d.last_lat, d.last_lon, cid, 'dark_shipping')}
     <div class="card-score-row">
       <span class="badge-criteria">AIS coupé ${d.minutes_silent} min</span>
       <span class="score-val">${score.toFixed(1)}/10</span>
@@ -2087,7 +2455,7 @@ function addLoiteringCard(d) {
       <span>${d.country||''}</span><span class="sep">·</span>
       <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
     </div>
-    ${satVignetteHtml(d.last_lat, d.last_lon, cid)}
+    ${satVignetteHtml(d.last_lat, d.last_lon, cid, d.event_type||'loitering')}
     <div class="card-score-row">
       <span class="badge-criteria">${d.duration_min} min / ${d.radius_km} km</span>
       <span class="score-val">${score.toFixed(1)}/10</span>
@@ -2356,7 +2724,16 @@ const WORLD_EEZ = [
   [-51.5, -59.5,  380000,  350000, 'ZEE FALKLAND (UK)' ],
 ];
 
-const layers = { ais: true, alertes: true, zee: false, straits: false, hotZones: true, darkZones: false, riskZones: false, worldEez: false };
+const layers = { ais: true, alertes: true, zee: false, straits: false, hotZones: true, darkZones: false, riskZones: false, worldEez: false, satLayer: false, satAcq: false };
+
+const _baseTileProvider = () => new Cesium.UrlTemplateImageryProvider({
+  url: 'https://api.maptiler.com/maps/dataviz-dark/256/{z}/{x}/{y}.png?key=Y19Z8VyJecyhEn49J1TC',
+  maximumLevel: 20, credit: 'MapTiler'
+});
+const _satTileProvider = () => new Cesium.UrlTemplateImageryProvider({
+  url: '/api/satellite/tile/{z}/{y}/{x}',
+  maximumLevel: 19, credit: 'Esri World Imagery (démo)'
+});
 
 function toggleLayer(name) {
   layers[name] = !layers[name];
@@ -2372,6 +2749,15 @@ function toggleLayer(name) {
   if (name === 'darkZones')  ev.filter(e => e.id?.startsWith('dark_')).forEach(e  => { e.show = layers.darkZones; });
   if (name === 'riskZones')  ev.filter(e => e.id?.startsWith('risk_')).forEach(e  => { e.show = layers.riskZones; });
   if (name === 'worldEez')   ev.filter(e => e.id?.startsWith('weez_')).forEach(e  => { e.show = layers.worldEez; });
+  if (name === 'satLayer') {
+    viewer.imageryLayers.removeAll();
+    viewer.imageryLayers.addImageryProvider(layers.satLayer ? _satTileProvider() : _baseTileProvider());
+  }
+  if (name === 'satAcq') {
+    _satGlobeActive = layers.satAcq;
+    if (_satGlobeActive) _refreshSatGlobeOverlays();
+    else _clearSatGlobeVigs();
+  }
   viewer.scene.requestRender();
 }
 
@@ -3195,6 +3581,14 @@ setupCardHover();
       <!-- Gauche: contrôles -->
       <div class="satm-left">
         <div class="satm-panel-title">ACQUISITIONS RÉCENTES</div>
+        <!-- Lecteur timelapse -->
+        <div class="satm-tl-player">
+          <button class="satm-tl-play" id="satm-tl-playbtn" onclick="toggleTimelapse()" title="Lecture timelapse"></button>
+          <div class="satm-tl-progress" id="satm-tl-prog" onclick="seekTimelapse(event)" title="Avancer dans la timeline">
+            <div class="satm-tl-prog-fill" id="satm-tl-fill"></div>
+          </div>
+          <button class="satm-tl-speed" id="satm-tl-spdbtn" onclick="cycleTimelapseSpeed()">1×</button>
+        </div>
         <div id="satm-timeline" class="satm-timeline">
           <div class="satm-loading"><div class="satm-loading-spinner"></div><div class="satm-loading-text">CHARGEMENT…</div></div>
         </div>
@@ -3237,6 +3631,8 @@ setupCardHover();
         <div class="satm-img-wrap" id="satm-img-wrap">
           <!-- La grille de tuiles est rendue dynamiquement par JS -->
           <div id="satm-tile-grid" class="satm-tile-grid" style="grid-template-columns: repeat(3,1fr)"></div>
+          <!-- Canvas détection IA navires -->
+          <canvas id="satm-ai-canvas" class="satm-ai-canvas"></canvas>
           <svg id="satm-main-overlay" class="satm-main-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
             <circle cx="50" cy="50" r="18" fill="none" stroke="rgba(79,195,220,.35)" stroke-width="0.4" stroke-dasharray="4,3"/>
             <circle cx="50" cy="50" r="5"  fill="none" stroke="rgba(79,195,220,.55)" stroke-width="0.4"/>
@@ -3256,6 +3652,7 @@ setupCardHover();
             <span id="satm-scale-label" class="satm-scale-label">~300 m</span>
           </div>
           <span id="satm-zoom-label" style="font-family:var(--font-mono);font-size:9px;color:var(--text-tertiary)">Z17 · 3×3</span>
+          <button class="satm-ai-toggle" id="satm-ai-btn" onclick="toggleAIDetection()" title="Détection IA navires (démo)">IA DÉTECTION</button>
           <div class="satm-zoom-btns">
             <button class="satm-zoom-btn" onclick="changeModalGrid(1)" title="Zoom + (moins de tuiles)">+</button>
             <button class="satm-zoom-btn" onclick="changeModalGrid(-1)" title="Zoom − (plus de tuiles)">−</button>
