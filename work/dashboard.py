@@ -4,6 +4,23 @@ Dashboard temps réel — AIS + pipeline d'identification
 Serveur HTTP  → http://localhost:8080/dashboard.html
 WebSocket     → ws://localhost:8765  (flux d'événements navires)
 """
+import sys, io, os
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
+
+# Chargement .env avant tout import (credentials Copernicus, etc.)
+def _load_env():
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    if not os.path.exists(env_path):
+        return
+    with open(env_path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                k, v = line.split('=', 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+_load_env()
 
 import asyncio
 import json
@@ -19,10 +36,13 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import websockets
+from satellite_service import SatelliteService
+from correlation_engine import CorrelationEngine
 
 # ── Chemins ────────────────────────────────────────────────────────────────
 BASE    = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, 'alerts.db')
+SAT_DB  = os.path.join(BASE, 'satellite_cache.db')
 
 # ── SQLite — persistence des alertes ───────────────────────────────────────
 _db_lock = threading.Lock()
@@ -46,6 +66,16 @@ def _init_db():
     print(f"✅ SQLite DB: {DB_PATH}")
 
 _init_db()
+
+# ── Service satellite (Copernicus / mode démo) ─────────────────────────────
+sat = SatelliteService(
+    cache_path    = SAT_DB,
+    client_id     = os.environ.get('COPERNICUS_CLIENT_ID'),
+    client_secret = os.environ.get('COPERNICUS_CLIENT_SECRET'),
+    instance_id   = os.environ.get('COPERNICUS_INSTANCE_ID'),
+)
+
+CORREL_DB = os.path.join(BASE, 'correlations.db')
 
 def db_insert(event: dict):
     lat = event.get('lat') or event.get('last_lat')
@@ -99,6 +129,12 @@ def _load_watchlist():
     print(f"✅ Watchlist : {len(nm)} MMSI + {len(ni)} IMO sous surveillance")
 
 _load_watchlist()
+
+corr_engine = CorrelationEngine(
+    alerts_db = DB_PATH,
+    correl_db = CORREL_DB,
+    watchlist = watchlist_mmsi,
+)
 
 # ── Détection comportementale — STS et Loitering ────────────────────────────
 loiter_history:    dict = {}   # mmsi → deque([(lat, lon, ts_float), ...])
@@ -1248,7 +1284,11 @@ class SilentHandler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path == '/api/stats':
+        if self.path in ('/', ''):
+            self.send_response(302)
+            self.send_header('Location', '/dashboard.html')
+            self.end_headers()
+        elif self.path == '/api/stats':
             self._serve_stats()
         elif self.path.startswith('/api/history'):
             self._serve_history()
@@ -1256,12 +1296,26 @@ class SilentHandler(SimpleHTTPRequestHandler):
             self._serve_vessel()
         elif self.path == '/api/config':
             self._serve_config()
+        elif self.path.startswith('/api/satellite/snapshot'):
+            self._serve_sat_snapshot()
+        elif self.path.startswith('/api/satellite/timelapse'):
+            self._serve_sat_timelapse()
+        elif self.path.startswith('/api/satellite/nearby_vessels'):
+            self._serve_sat_nearby()
+        elif self.path.startswith('/api/satellite/tile/'):
+            self._serve_sat_tile()
+        elif self.path.startswith('/api/correlations/stats'):
+            self._serve_corr_stats()
+        elif self.path.startswith('/api/correlations'):
+            self._serve_correlations()
         else:
             super().do_GET()
 
     def do_POST(self):
         if self.path == '/api/config':
             self._update_config()
+        elif self.path.startswith('/api/correlations/') and self.path.endswith('/status'):
+            self._update_corr_status()
         else:
             self.send_response(404)
             self.end_headers()
@@ -1302,22 +1356,29 @@ class SilentHandler(SimpleHTTPRequestHandler):
         now_ts  = time.time()
         cutoff6 = now_ts - 6 * 3600
 
-        # Compteurs par niveau
+        # Compteurs 6h — en mémoire
         counts = defaultdict(int)
         type_counts: dict = defaultdict(int)
         zone_counts: dict = defaultdict(int)
-        hourly = [0] * 6       # index 0 = il y a 5h, index 5 = heure en cours
+        hourly        = [0] * 6
+        hourly_red    = [0] * 6
+        hourly_orange = [0] * 6
 
         for entry in alert_log:
             if entry['ts'] < cutoff6:
                 continue
-            counts[entry['level']] += 1
+            lvl = entry['level']
+            counts[lvl] += 1
             for t in entry['types']:
                 type_counts[t] += 1
             if entry['zone']:
                 zone_counts[entry['zone']] += 1
             h = min(5, int((now_ts - entry['ts']) / 3600))
             hourly[5 - h] += 1
+            if lvl == 'red':
+                hourly_red[5 - h] += 1
+            elif lvl == 'orange':
+                hourly_orange[5 - h] += 1
 
         # Navires actifs (vus dans la dernière heure)
         active = sum(
@@ -1325,31 +1386,99 @@ class SilentHandler(SimpleHTTPRequestHandler):
             if (now_ts - pos['ts'].timestamp()) < 3600
         )
 
-        # Top 5 navires les plus alertés (depuis SQLite)
+        total_6h     = sum(hourly)
+        alert_rate_h = round(total_6h / 6, 1)
+        total_evts   = sum(counts.values())
+        red_rate_pct = round(counts.get('red', 0) / max(total_evts, 1) * 100)
+
+        sts_count      = type_counts.get('STS_DETECTED',  0)
+        loiter_count   = type_counts.get('LOITERING',     0)
+        watchlist_count= type_counts.get('WATCHLIST_HIT', 0)
+        sanctions_count= sum(type_counts.get(k, 0) for k in (
+            'SANCTION_SANCTION','SANCTION_SHADOW_FLEET',
+            'SANCTION_PSC_DETAINED','SANCTION_POI'))
+
+        # SQLite — données historiques complètes
         with _db_lock, sqlite3.connect(DB_PATH) as c:
-            top_rows = c.execute(
+            total_db = c.execute('SELECT COUNT(*) FROM events').fetchone()[0]
+
+            score_row = c.execute(
+                '''SELECT AVG(CASE alert_level WHEN 'red' THEN 2 WHEN 'orange' THEN 1 ELSE 0 END),
+                          MAX(CASE alert_level WHEN 'red' THEN 2 WHEN 'orange' THEN 1 ELSE 0 END)
+                   FROM events'''
+            ).fetchone()
+
+            top10_rows = c.execute(
                 '''SELECT mmsi, name,
                    COUNT(*) as cnt,
                    SUM(CASE alert_level WHEN 'red' THEN 2 WHEN 'orange' THEN 1 ELSE 0 END) as score
                    FROM events
-                   GROUP BY mmsi ORDER BY score DESC, cnt DESC LIMIT 5'''
+                   GROUP BY mmsi ORDER BY score DESC, cnt DESC LIMIT 10'''
             ).fetchall()
-        top_vessels = [
-            {'mmsi': r[0], 'name': r[1] or f'MMSI {r[0]}',
-             'count': r[2], 'score': r[3]}
-            for r in top_rows
-        ]
+
+            mid_rows = c.execute(
+                '''SELECT substr(mmsi,1,3) as mid, COUNT(*) as cnt
+                   FROM events GROUP BY mid ORDER BY cnt DESC LIMIT 12'''
+            ).fetchall()
+
+            recent_rows = c.execute(
+                '''SELECT mmsi, name, alert_level, alert_codes, ts
+                   FROM events ORDER BY id DESC LIMIT 12'''
+            ).fetchall()
+
+        avg_score = round(score_row[0] or 0, 1) if score_row else 0.0
+        max_score = int(score_row[1] or 0) if score_row else 0
+
+        top10 = []
+        for r in top10_rows:
+            _, country = mmsi_flag(r[0]) if r[0] else ('—', '—')
+            top10.append({'mmsi': r[0], 'name': r[1] or f'MMSI {r[0]}',
+                          'count': r[2], 'score': r[3], 'country': country})
+
+        flag_counts = {}
+        for mid_str, cnt in mid_rows:
+            try:
+                mid = int(mid_str)
+                raw = MID_CODES.get(mid, f'MID {mid}')
+                name = raw.split(' ', 1)[1] if ' ' in raw else raw
+                flag_counts[name] = cnt
+            except Exception:
+                pass
+
+        recent_events = []
+        for r in recent_rows:
+            try:
+                codes = json.loads(r[3] or '[]')
+            except Exception:
+                codes = []
+            recent_events.append({
+                'mmsi': r[0], 'name': r[1] or f'MMSI {r[0]}',
+                'level': r[2], 'codes': codes, 'ts': r[4],
+            })
 
         body = json.dumps({
-            'counts':        dict(counts),
-            'type_counts':   dict(sorted(type_counts.items(), key=lambda x: -x[1])[:8]),
-            'zone_counts':   dict(sorted(zone_counts.items(), key=lambda x: -x[1])),
-            'hourly':        hourly,
-            'total_vessels': len(position_history),
-            'active_vessels': active,
-            'dark_count':    len(dark_ships),
-            'uptime_min':    round((now_ts - server_start.timestamp()) / 60),
-            'top_vessels':   top_vessels,
+            'counts':          dict(counts),
+            'type_counts':     dict(sorted(type_counts.items(), key=lambda x: -x[1])),
+            'zone_counts':     dict(sorted(zone_counts.items(), key=lambda x: -x[1])),
+            'hourly':          hourly,
+            'hourly_red':      hourly_red,
+            'hourly_orange':   hourly_orange,
+            'total_vessels':   len(position_history),
+            'active_vessels':  active,
+            'dark_count':      len(dark_ships),
+            'uptime_min':      round((now_ts - server_start.timestamp()) / 60),
+            'top_vessels':     top10,
+            'total_db_events': total_db,
+            'flag_counts':     flag_counts,
+            'recent_events':   recent_events,
+            'sts_count':       sts_count,
+            'loiter_count':    loiter_count,
+            'sanctions_count': sanctions_count,
+            'watchlist_count': watchlist_count,
+            'alert_rate_h':    alert_rate_h,
+            'red_rate_pct':    red_rate_pct,
+            'avg_score':       avg_score,
+            'max_score':       max_score,
         }, ensure_ascii=False).encode()
 
         self.send_response(200)
@@ -1367,9 +1496,8 @@ class SilentHandler(SimpleHTTPRequestHandler):
 
         cols = ['id', 'mmsi', 'name', 'alert_level', 'alert_codes',
                 'alerts_json', 'alert_details_json', 'lat', 'lon', 'ts']
-        from datetime import datetime as _dt
-        since_ts = (_dt.utcfromtimestamp(time.time() - since).strftime('%Y-%m-%d %H:%M:%S')
-                    if since else '1970-01-01')
+        since_ts = (datetime.fromtimestamp(time.time() - since, tz=timezone.utc)
+                    .strftime('%Y-%m-%d %H:%M:%S') if since else '1970-01-01')
         with _db_lock, sqlite3.connect(DB_PATH) as c:
             if level:
                 rows = c.execute(
@@ -1425,12 +1553,132 @@ class SilentHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    # ── Helpers satellite ────────────────────────────────────────────────────
+
+    def _sat_qs(self):
+        return urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+
+    def _json_ok(self, data):
+        body = json.dumps(data, ensure_ascii=False, default=str).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', len(body))
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json_err(self, code, msg):
+        body = json.dumps({'error': msg}).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', len(body))
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(body)
+
+    # ── GET /api/satellite/snapshot?lat=&lon=&sensor=s2|s1 ──────────────────
+    def _serve_sat_snapshot(self):
+        qs = self._sat_qs()
+        try:
+            lat    = float(qs['lat'][0])
+            lon    = float(qs['lon'][0])
+            sensor = qs.get('sensor', ['s2'])[0]
+        except (KeyError, ValueError):
+            self._json_err(400, 'Paramètres requis : lat, lon'); return
+        try:
+            result = sat.get_snapshot(lat, lon, sensor)
+            self._json_ok(result)
+        except Exception as e:
+            self._json_err(500, str(e))
+
+    # ── GET /api/satellite/timelapse?lat=&lon=&days_back=30 ─────────────────
+    def _serve_sat_timelapse(self):
+        qs = self._sat_qs()
+        try:
+            lat      = float(qs['lat'][0])
+            lon      = float(qs['lon'][0])
+            days_back= int(qs.get('days_back', ['30'])[0])
+        except (KeyError, ValueError):
+            self._json_err(400, 'Paramètres requis : lat, lon'); return
+        try:
+            result = sat.get_timelapse(lat, lon, days_back)
+            self._json_ok(result)
+        except Exception as e:
+            self._json_err(500, str(e))
+
+    # ── GET /api/satellite/nearby_vessels?lat=&lon=&radius_km=25 ────────────
+    def _serve_sat_nearby(self):
+        qs = self._sat_qs()
+        try:
+            lat       = float(qs['lat'][0])
+            lon       = float(qs['lon'][0])
+            radius_km = float(qs.get('radius_km', ['25'])[0])
+        except (KeyError, ValueError):
+            self._json_err(400, 'Paramètres requis : lat, lon'); return
+        try:
+            result = sat.get_nearby_vessels(lat, lon, radius_km, position_history)
+            self._json_ok(result)
+        except Exception as e:
+            self._json_err(500, str(e))
+
+    # ── GET /api/satellite/tile/{z}/{y}/{x} ──────────────────────────────────
+    def _serve_sat_tile(self):
+        # Path format : /api/satellite/tile/13/4120/2156
+        parts = self.path.split('/')
+        try:
+            z, y, x = int(parts[4]), int(parts[5]), int(parts[6].split('?')[0])
+        except (IndexError, ValueError):
+            self._json_err(400, 'Format : /api/satellite/tile/{z}/{y}/{x}'); return
+        data = sat.fetch_esri_tile(z, y, x)
+        if data is None:
+            self._json_err(503, 'Tuile non disponible'); return
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/jpeg')
+        self.send_header('Content-Length', len(data))
+        self.send_header('Cache-Control', 'public, max-age=86400')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(data)
+
+
+    # ── GET /api/correlations ─────────────────────────────────────────────────
+    def _serve_correlations(self):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        limit    = int(qs.get('limit',   ['100'])[0])
+        min_conf = float(qs.get('min_conf', ['0'])[0])
+        status   = qs.get('status',  [None])[0]
+        pattern  = qs.get('pattern', [None])[0]
+        data = corr_engine.get_correlations(limit=limit, status=status,
+                                             min_conf=min_conf, pattern=pattern)
+        self._json_ok(data)
+
+    # ── GET /api/correlations/stats ───────────────────────────────────────────
+    def _serve_corr_stats(self):
+        self._json_ok(corr_engine.get_stats())
+
+    # ── POST /api/correlations/{id}/status ────────────────────────────────────
+    def _update_corr_status(self):
+        parts = self.path.split('/')
+        try:
+            corr_id = int(parts[3])
+        except (IndexError, ValueError):
+            self._json_err(400, 'id invalide'); return
+        length = int(self.headers.get('Content-Length', 0))
+        body   = json.loads(self.rfile.read(length) or b'{}')
+        new_status = body.get('status', '')
+        if corr_engine.update_status(corr_id, new_status):
+            self._json_ok({'ok': True})
+        else:
+            self._json_err(400, 'Statut invalide')
+
+
 def start_http():
     httpd = HTTPServer(('', 8080), SilentHandler)
     httpd.serve_forever()
 
 # ── Entrée ──────────────────────────────────────────────────────────────────
 async def main():
+    corr_engine.start()
     threading.Thread(target=start_http, daemon=True).start()
     print("━" * 55)
     print("  🗺  Dashboard → http://localhost:8080/dashboard.html")

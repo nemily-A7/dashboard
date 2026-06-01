@@ -3,163 +3,676 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Paramètres — Marine Nationale AIS</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-<style>:root {
-  --bg:       #030c1c;
-  --surface:  #060f24;
-  --card:     #091428;
-  --border:   #152d4f;
-  --gold:     #c9a227;
-  --gold2:    #e8c547;
-  --text:     #e8f4f8;
-  --muted:    #7a9bb5;
-  --accent:   #1e7fcb;
-  --green:    #27c93f;
-  --orange:   #f0a500;
-  --red:      #e53935;
-  --radius:   8px;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh}
+<title>MICA Center — Paramètres</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   SYSTÈME DE DESIGN — Naval Command Dark · MICA Center v2.4.1
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-void:        #05070A;
+  --bg-base:        #0A0E14;
+  --bg-panel:       #0F141C;
+  --bg-elevated:    #151B26;
+  --bg-hover:       #1C2330;
 
-/* ── Header ── */
-header{
-  background:var(--surface);
-  border-bottom:3px solid transparent;
-  border-image:linear-gradient(to right,#002395 33.3%,#ffffff 33.3% 66.6%,#ed2939 66.6%) 1 0 0 0;
-  padding:0 24px;
-  display:flex;align-items:center;gap:20px;height:56px;
-  position:sticky;top:0;z-index:100;
-}
-.logo{font-size:1.05rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
-.logo span{color:var(--text);font-weight:300}
-nav{display:flex;gap:4px;margin-left:auto}
-nav a{
-  color:var(--muted);text-decoration:none;font-size:.78rem;font-weight:600;
-  letter-spacing:.5px;text-transform:uppercase;padding:6px 12px;border-radius:4px;
-  transition:all .2s;
-}
-nav a:hover{background:rgba(201,162,39,.12);color:var(--gold)}
-nav a.active{background:rgba(201,162,39,.18);color:var(--gold);border-bottom:2px solid var(--gold)}
+  --border-subtle:  #1F2733;
+  --border-default: #2A3441;
+  --border-strong:  #3A4555;
 
-/* ── Layout ── */
-.page{max-width:900px;margin:32px auto;padding:0 24px 80px}
-h1{font-size:1.4rem;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase;
-   margin-bottom:6px;display:flex;align-items:center;gap:10px}
-h1 svg{opacity:.7}
-.subtitle{color:var(--muted);font-size:.85rem;margin-bottom:32px}
+  --text-primary:   #E6EDF5;
+  --text-secondary: #8B97A8;
+  --text-tertiary:  #5A6678;
+  --text-disabled:  #3D4757;
 
-/* ── Section ── */
-.section{margin-bottom:28px}
-.section-title{
-  font-size:.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-  color:var(--gold);margin-bottom:12px;padding-bottom:6px;
-  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;
-}
-.section-title .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block}
+  --accent-primary: #D4A24C;
+  --accent-cyan:    #4FC3DC;
 
-/* ── Grid de paramètres ── */
-.params-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:600px){.params-grid{grid-template-columns:1fr}}
+  --status-critical: #E5484D;
+  --status-warning:  #F5A623;
+  --status-ok:       #2EB872;
+  --status-dark:     #6E7B8E;
 
-.param-card{
-  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
-  padding:16px;transition:border-color .2s;
-}
-.param-card:hover{border-color:var(--accent)}
-.param-card.changed{border-color:var(--gold);background:#0c1a2e}
+  --font-ui:   'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
-.param-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
-.param-name{font-size:.8rem;font-weight:600;color:var(--text);letter-spacing:.3px}
-.param-unit{font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.06);
-            padding:2px 6px;border-radius:3px;font-weight:600}
-.param-desc{font-size:.72rem;color:var(--muted);margin-bottom:12px;line-height:1.4}
+  --fs-xs:   10px;
+  --fs-sm:   11px;
+  --fs-base: 13px;
+  --fs-md:   14px;
+  --fs-lg:   18px;
 
-/* ── Slider ── */
-.slider-row{display:flex;align-items:center;gap:10px}
-input[type=range]{
-  flex:1;-webkit-appearance:none;height:4px;border-radius:2px;
-  background:linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), var(--border) var(--pct, 50%));
-  outline:none;cursor:pointer;
-}
-input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;
-  background:var(--gold);cursor:pointer;border:2px solid var(--bg);
-  box-shadow:0 0 6px rgba(201,162,39,.5);
-}
-.param-val{
-  width:62px;background:rgba(255,255,255,.05);border:1px solid var(--border);
-  border-radius:4px;color:var(--text);font-family:'Exo 2',sans-serif;
-  font-size:.85rem;font-weight:600;text-align:center;padding:4px 6px;
-  outline:none;transition:border-color .2s;
-}
-.param-val:focus{border-color:var(--accent)}
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
 
-/* ── Poids de risque (badge coloré) ── */
-.weight-badge{
-  font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:10px;
-  min-width:38px;text-align:center;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
-/* ── Boutons ── */
-.actions{
-  position:fixed;bottom:0;left:0;right:0;background:var(--surface);
-  border-top:1px solid var(--border);padding:14px 24px;
-  display:flex;align-items:center;gap:12px;
-}
-.btn{
-  padding:9px 22px;border-radius:var(--radius);font-family:'Exo 2',sans-serif;
-  font-size:.82rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
-  cursor:pointer;border:none;transition:all .2s;
-}
-.btn-primary{background:var(--gold);color:#030c1c}
-.btn-primary:hover{background:var(--gold2);transform:translateY(-1px)}
-.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
-.btn-ghost:hover{border-color:var(--accent);color:var(--text)}
-.save-status{font-size:.78rem;color:var(--muted);margin-left:auto}
-.save-status.ok{color:var(--green)}
-.save-status.err{color:var(--red)}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg-void); }
+body { font-family: var(--font-ui); color: var(--text-primary); -webkit-font-smoothing: antialiased; min-height: 100vh; background: var(--bg-void); }
 
-/* ── Toast ── */
-.toast{
-  position:fixed;top:70px;right:24px;background:#1a2f4a;border:1px solid var(--gold);
-  border-radius:8px;padding:12px 18px;font-size:.82rem;color:var(--gold);
-  font-weight:600;box-shadow:0 4px 20px rgba(0,0,0,.5);
-  transform:translateY(-10px);opacity:0;transition:all .3s;pointer-events:none;z-index:999;
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  opacity: .02;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat; background-size: 200px 200px;
 }
-.toast.show{transform:translateY(0);opacity:1}
+
+/* ═══ TOP BAR — 56px ═══ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+  background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
+  display: flex; align-items: stretch;
+}
+.topbar::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, #002395 33.3%, #FFFFFF 33.3% 66.6%, #ED2939 66.6%);
+}
+.tb-brand {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-logo {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--accent-primary);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-sm);
+  color: var(--accent-primary); letter-spacing: .04em; flex-shrink: 0;
+}
+.tb-title-block { display: flex; flex-direction: column; gap: 2px; }
+.tb-title { font-family: var(--font-ui); font-weight: 600; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-primary); line-height: 1; }
+.tb-sub   { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 400; color: var(--text-tertiary); line-height: 1; }
+
+.tb-nav { display: flex; align-items: stretch; padding: 0 var(--space-4); flex: 1; }
+.tb-nav a {
+  display: flex; align-items: center; padding: 0 14px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); text-decoration: none;
+  position: relative; transition: color 120ms ease-out; white-space: nowrap;
+}
+.tb-nav a:hover  { color: var(--text-secondary); }
+.tb-nav a.active { color: var(--text-primary); }
+.tb-nav a.active::after {
+  content: ''; position: absolute; bottom: 0; left: 14px; right: 14px;
+  height: 2px; background: var(--accent-primary);
+}
+
+.tb-status {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-5); border-left: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.tb-status-label { font-family: var(--font-ui); font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+
+.ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-disabled); flex-shrink: 0; transition: background .3s; }
+.ws-dot.ok  { background: var(--status-ok); animation: pulse-ok 2s ease-out infinite; }
+.ws-dot.err { background: var(--status-critical); animation: none; }
+
+@keyframes pulse-ok {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(46,184,114,.5); }
+  50%       { opacity: .8; box-shadow: 0 0 0 4px rgba(46,184,114,0); }
+}
+
+.tb-classif { display: flex; align-items: center; padding: 0 var(--space-4); flex-shrink: 0; }
+.tb-classif-badge {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--status-warning); border: 1px solid var(--status-warning);
+  padding: 4px 8px; border-radius: var(--radius-sm);
+}
+
+/* ═══ CONTENU PRINCIPAL ═══ */
+.page-content {
+  padding: calc(56px + var(--space-6)) var(--space-6) calc(var(--space-8) + 64px);
+  max-width: 960px; margin: 0 auto;
+}
+
+/* ═══ EN-TÊTE DE PAGE ═══ */
+.page-header {
+  margin-bottom: var(--space-6);
+}
+.page-header-title {
+  font-family: var(--font-ui); font-size: var(--fs-lg); font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--accent-primary);
+  display: flex; align-items: center; gap: var(--space-3); margin-bottom: 6px;
+}
+.page-header-title svg { opacity: .7; flex-shrink: 0; }
+.page-header-sub {
+  font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-tertiary); line-height: 1.5;
+}
+
+/* ═══ SECTIONS ═══ */
+.settings-section { margin-bottom: var(--space-5); }
+.section-header {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-family: var(--font-ui); font-size: var(--fs-xs); font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary);
+  margin-bottom: var(--space-3); padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.section-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--section-accent, var(--accent-primary)); flex-shrink: 0;
+}
+.section-header.s-loitering { --section-accent: var(--status-warning); }
+.section-header.s-sts        { --section-accent: #FF6E40; }
+.section-header.s-dark       { --section-accent: var(--status-dark); }
+.section-header.s-speed      { --section-accent: var(--status-critical); }
+.section-header.s-dedup      { --section-accent: var(--accent-cyan); }
+.section-header.s-risk       { --section-accent: var(--accent-primary); }
+
+/* ═══ GRILLE DE PARAMÈTRES ═══ */
+.params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+@media(max-width:640px) { .params-grid { grid-template-columns: 1fr; } }
+
+/* ═══ CARTE PARAMÈTRE ═══ */
+.param-card {
+  background: var(--bg-panel); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); padding: var(--space-4);
+  transition: border-color 150ms ease-out;
+  position: relative; overflow: hidden;
+}
+.param-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: transparent; transition: background 150ms ease-out;
+}
+.param-card:hover { border-color: var(--border-default); }
+.param-card.changed {
+  border-color: var(--accent-primary);
+  background: var(--bg-elevated);
+}
+.param-card.changed::before { background: var(--accent-primary); }
+
+.param-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: var(--space-2);
+}
+.param-name {
+  font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--text-primary); letter-spacing: .02em;
+}
+.param-unit {
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 500;
+  color: var(--text-tertiary); background: var(--bg-elevated);
+  padding: 2px 7px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+.param-desc {
+  font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--text-tertiary);
+  line-height: 1.5; margin-bottom: var(--space-3);
+}
+
+/* ═══ SLIDERS ═══ */
+.slider-row { display: flex; align-items: center; gap: var(--space-3); }
+input[type=range] {
+  flex: 1; -webkit-appearance: none; height: 3px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent-primary) 0%, var(--accent-primary) var(--pct, 50%), var(--border-default) var(--pct, 50%));
+  outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent-primary); cursor: pointer;
+  border: 2px solid var(--bg-void);
+  box-shadow: 0 0 6px rgba(212,162,76,.4);
+}
+.param-val {
+  width: 66px; background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm); color: var(--text-primary);
+  font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 500;
+  text-align: center; padding: 5px 6px; outline: none;
+  transition: border-color 150ms ease-out;
+}
+.param-val:focus { border-color: var(--accent-primary); }
+
+/* ═══ UNITÉ DE RISQUE COLORÉE ═══ */
+.unit-critical { color: var(--status-critical) !important; border-color: rgba(229,72,77,.3) !important; }
+.unit-high     { color: var(--status-critical) !important; border-color: rgba(229,72,77,.3) !important; }
+.unit-med      { color: var(--status-warning) !important;  border-color: rgba(245,166,35,.3) !important; }
+.unit-low      { color: var(--accent-cyan) !important;     border-color: rgba(79,195,220,.3) !important; }
+
+/* ═══ BARRE D'ACTIONS FIXE ═══ */
+.actions-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--bg-panel); border-top: 1px solid var(--border-subtle);
+  padding: 0 var(--space-6); height: 60px;
+  display: flex; align-items: center; gap: var(--space-3); z-index: 200;
+}
+.btn {
+  padding: 8px 20px; border-radius: var(--radius-md);
+  font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  cursor: pointer; border: none; transition: all 150ms ease-out;
+}
+.btn-primary {
+  background: var(--accent-primary); color: var(--bg-void);
+}
+.btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: .35; cursor: not-allowed; transform: none; filter: none; }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+.btn-ghost:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+.save-status {
+  font-family: var(--font-ui); font-size: var(--fs-sm); color: var(--text-tertiary);
+  margin-left: auto;
+}
+.save-status.ok  { color: var(--status-ok); }
+.save-status.err { color: var(--status-critical); }
+.save-status.pending { color: var(--accent-primary); }
+
+/* ═══ TOAST ═══ */
+.toast {
+  position: fixed; top: 68px; right: var(--space-6);
+  background: var(--bg-elevated); border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-md); padding: 10px 18px;
+  font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--accent-primary); letter-spacing: .04em;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  transform: translateY(-8px); opacity: 0;
+  transition: transform 260ms ease-out, opacity 260ms ease-out;
+  pointer-events: none; z-index: 999;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ═══ UTC CLOCK ═══ */
+#utc-clock {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  color: var(--text-tertiary); letter-spacing: .05em;
+}
 </style>
 </head>
-<body> <header> <div class="logo">MARINE <span>NATIONALE</span>· AIS <span>SURVEILLANCE</span></div> <nav> <a href="dashboard.html">Globe</a> <a href="dashboard_alertes.html">Alertes</a> <a href="dashboard_suspects.html">Suspects</a> <a href="dashboard_sts.html">STS</a> <a href="stats.html">Stats</a> <a href="dashboard_settings.html" class="active">Paramètres</a> </nav>
-</header> <div class="page"> <h1> <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"> <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/> <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/> </svg>Paramètres de détection </h1> <p class="subtitle">Ajustez les seuils en temps réel — les modifications s'appliquent immédiatement sans redémarrage.</p> <!-- LOITERING --> <div class="section"> <div class="section-title"><span class="dot"></span>Loitering — errance suspecte</div> <div class="params-grid"> <div class="param-card" id="card-loiter_radius_km"> <div class="param-header"> <span class="param-name">Rayon de zone</span> <span class="param-unit">km</span> </div> <p class="param-desc">Diamètre maximal dans lequel le navire doit rester pour déclencher une alerte loitering.</p> <div class="slider-row"> <input type="range" id="loiter_radius_km" min="1" max="20" step="0.5" value="5"> <input type="number" class="param-val" id="loiter_radius_km_val" min="1" max="20" step="0.5" value="5"> </div> </div> <div class="param-card" id="card-loiter_min_h"> <div class="param-header"> <span class="param-name">Durée minimale</span> <span class="param-unit">heures</span> </div> <p class="param-desc">Temps minimum passé dans la zone avant de considérer le comportement suspect.</p> <div class="slider-row"> <input type="range" id="loiter_min_h" min="0.5" max="12" step="0.5" value="2"> <input type="number" class="param-val" id="loiter_min_h_val" min="0.5" max="12" step="0.5" value="2"> </div> </div> </div> </div> <!-- STS --> <div class="section"> <div class="section-title"><span class="dot"></span>STS — Ship-to-Ship Transfer</div> <div class="params-grid"> <div class="param-card" id="card-sts_dist_km"> <div class="param-header"> <span class="param-name">Distance max entre navires</span> <span class="param-unit">km</span> </div> <p class="param-desc">Distance maximale (en km) séparant deux navires pour être considérés en transfert STS. 0.5 km = 500 m.</p> <div class="slider-row"> <input type="range" id="sts_dist_km" min="0.1" max="2" step="0.1" value="0.5"> <input type="number" class="param-val" id="sts_dist_km_val" min="0.1" max="2" step="0.1" value="0.5"> </div> </div> <div class="param-card" id="card-sts_min_checks"> <div class="param-header"> <span class="param-name">Durée de confirmation</span> <span class="param-unit">cycles ×60s</span> </div> <p class="param-desc">Nombre de cycles consécutifs (× 60s) où les deux navires doivent être proches avant alerte.</p> <div class="slider-row"> <input type="range" id="sts_min_checks" min="1" max="10" step="1" value="3"> <input type="number" class="param-val" id="sts_min_checks_val" min="1" max="10" step="1" value="3"> </div> </div> </div> </div> <!-- DARK SHIPPING --> <div class="section"> <div class="section-title"><span class="dot"></span>Dark Shipping — silence AIS</div> <div class="params-grid"> <div class="param-card" id="card-dark_min"> <div class="param-header"> <span class="param-name">Délai d'alerte dark</span> <span class="param-unit">minutes</span> </div> <p class="param-desc">Durée de silence AIS sans signal avant de considérer le navire comme "dark" et d'émettre une alerte.</p> <div class="slider-row"> <input type="range" id="dark_min" min="5" max="60" step="5" value="15"> <input type="number" class="param-val" id="dark_min_val" min="5" max="60" step="5" value="15"> </div> </div> <div class="param-card" id="card-dark_expire_min"> <div class="param-header"> <span class="param-name">Expiration du suivi dark</span> <span class="param-unit">minutes</span> </div> <p class="param-desc">Au-delà de ce délai de silence, le navire est retiré du suivi (probablement au port ou hors zone).</p> <div class="slider-row"> <input type="range" id="dark_expire_min" min="30" max="480" step="30" value="120"> <input type="number" class="param-val" id="dark_expire_min_val" min="30" max="480" step="30" value="120"> </div> </div> <div class="param-card" id="card-dark_reapp_min_h"> <div class="param-header"> <span class="param-name">Dark min pour réapparition</span> <span class="param-unit">heures</span> </div> <p class="param-desc">Durée de dark minimale pour activer la vérification de saut de position à la réapparition.</p> <div class="slider-row"> <input type="range" id="dark_reapp_min_h" min="0.5" max="6" step="0.5" value="1"> <input type="number" class="param-val" id="dark_reapp_min_h_val" min="0.5" max="6" step="0.5" value="1"> </div> </div> <div class="param-card" id="card-dark_reapp_jump_km"> <div class="param-header"> <span class="param-name">Saut de réapparition</span> <span class="param-unit">km</span> </div> <p class="param-desc">Saut minimum (km) entre position extrapolée et position réelle pour déclencher une alerte DARK_REAPPEARANCE.</p> <div class="slider-row"> <input type="range" id="dark_reapp_jump_km" min="10" max="300" step="10" value="50"> <input type="number" class="param-val" id="dark_reapp_jump_km_val" min="10" max="300" step="10" value="50"> </div> </div> </div> </div> <!-- VITESSE --> <div class="section"> <div class="section-title"><span class="dot"></span>Vitesse anormale</div> <div class="params-grid"> <div class="param-card" id="card-impossible_speed"> <div class="param-header"> <span class="param-name">Vitesse physiquement impossible</span> <span class="param-unit">nœuds</span> </div> <p class="param-desc">Au-dessus de ce seuil, la vitesse est physiquement impossible pour tout navire commercial — spoofing probable.</p> <div class="slider-row"> <input type="range" id="impossible_speed" min="30" max="100" step="5" value="50"> <input type="number" class="param-val" id="impossible_speed_val" min="30" max="100" step="5" value="50"> </div> </div> </div> </div> <!-- DÉDUPLICATION --> <div class="section"> <div class="section-title"><span class="dot"></span>Anti-doublon (déduplication)</div> <div class="params-grid"> <div class="param-card" id="card-dedup_orange_s"> <div class="param-header"> <span class="param-name">Intervalle alerte orange</span> <span class="param-unit">secondes</span> </div> <p class="param-desc">Délai minimum entre deux notifications orange identiques pour le même navire.</p> <div class="slider-row"> <input type="range" id="dedup_orange_s" min="60" max="1800" step="60" value="300"> <input type="number" class="param-val" id="dedup_orange_s_val" min="60" max="1800" step="60" value="300"> </div> </div> <div class="param-card" id="card-dedup_red_s"> <div class="param-header"> <span class="param-name">Intervalle alerte rouge</span> <span class="param-unit">secondes</span> </div> <p class="param-desc">Délai minimum entre deux notifications rouges identiques pour le même navire.</p> <div class="slider-row"> <input type="range" id="dedup_red_s" min="30" max="900" step="30" value="180"> <input type="number" class="param-val" id="dedup_red_s_val" min="30" max="900" step="30" value="180"> </div> </div> </div> </div> <!-- POIDS DE RISQUE --> <div class="section"> <div class="section-title"><span class="dot"></span>Poids de risque — score /10</div> <div class="params-grid"> <div class="param-card" id="card-w_watchlist_hit"> <div class="param-header"> <span class="param-name">WATCHLIST HIT</span> <span class="param-unit" style="color:#e53935">critique</span> </div> <p class="param-desc">Navire identifié dans la base de sanctions (OFAC, ONU, UK OFSI…).</p> <div class="slider-row"> <input type="range" id="w_watchlist_hit" min="0.5" max="10" step="0.5" value="5"> <input type="number" class="param-val" id="w_watchlist_hit_val" min="0.5" max="10" step="0.5" value="5"> </div> </div> <div class="param-card" id="card-w_dark_reappearance"> <div class="param-header"> <span class="param-name">DARK REAPPEARANCE</span> <span class="param-unit" style="color:#e53935">élevé</span> </div> <p class="param-desc">Réapparition avec saut de position inexpliqué après silence AIS.</p> <div class="slider-row"> <input type="range" id="w_dark_reappearance" min="0.5" max="10" step="0.5" value="4"> <input type="number" class="param-val" id="w_dark_reappearance_val" min="0.5" max="10" step="0.5" value="4"> </div> </div> <div class="param-card" id="card-w_dark_shipping"> <div class="param-header"> <span class="param-name">DARK SHIPPING</span> <span class="param-unit" style="color:#e53935">élevé</span> </div> <p class="param-desc">Coupure volontaire du signal AIS en route.</p> <div class="slider-row"> <input type="range" id="w_dark_shipping" min="0.5" max="10" step="0.5" value="4"> <input type="number" class="param-val" id="w_dark_shipping_val" min="0.5" max="10" step="0.5" value="4"> </div> </div> <div class="param-card" id="card-w_sts_detected"> <div class="param-header"> <span class="param-name">STS DETECTED</span> <span class="param-unit" style="color:#e53935">élevé</span> </div> <p class="param-desc">Transfert ship-to-ship confirmé en mer.</p> <div class="slider-row"> <input type="range" id="w_sts_detected" min="0.5" max="10" step="0.5" value="4.5"> <input type="number" class="param-val" id="w_sts_detected_val" min="0.5" max="10" step="0.5" value="4.5"> </div> </div> <div class="param-card" id="card-w_loitering"> <div class="param-header"> <span class="param-name">LOITERING</span> <span class="param-unit" style="color:#f0a500">moyen</span> </div> <p class="param-desc">Navire en attente stationnaire prolongée sans raison déclarée.</p> <div class="slider-row"> <input type="range" id="w_loitering" min="0.5" max="10" step="0.5" value="3"> <input type="number" class="param-val" id="w_loitering_val" min="0.5" max="10" step="0.5" value="3"> </div> </div> <div class="param-card" id="card-w_flag_mismatch"> <div class="param-header"> <span class="param-name">FLAG MISMATCH</span> <span class="param-unit" style="color:#f0a500">moyen</span> </div> <p class="param-desc">Pavillon déclaré différent du pays d'immatriculation MMSI pour un État sous sanctions.</p> <div class="slider-row"> <input type="range" id="w_flag_mismatch" min="0.5" max="10" step="0.5" value="3.5"> <input type="number" class="param-val" id="w_flag_mismatch_val" min="0.5" max="10" step="0.5" value="3.5"> </div> </div> <div class="param-card" id="card-w_speed_impossible"> <div class="param-header"> <span class="param-name">SPEED IMPOSSIBLE</span> <span class="param-unit" style="color:#f0a500">moyen</span> </div> <p class="param-desc">Vitesse physiquement irréaliste — probable spoofing GPS.</p> <div class="slider-row"> <input type="range" id="w_speed_impossible" min="0.5" max="10" step="0.5" value="3"> <input type="number" class="param-val" id="w_speed_impossible_val" min="0.5" max="10" step="0.5" value="3"> </div> </div> <div class="param-card" id="card-w_position_jump"> <div class="param-header"> <span class="param-name">POSITION JUMP</span> <span class="param-unit" style="color:#1e7fcb">faible</span> </div> <p class="param-desc">Saut de position incohérent avec la vitesse déclarée.</p> <div class="slider-row"> <input type="range" id="w_position_jump" min="0.5" max="10" step="0.5" value="2.5"> <input type="number" class="param-val" id="w_position_jump_val" min="0.5" max="10" step="0.5" value="2.5"> </div> </div> <div class="param-card" id="card-w_speed_anomaly"> <div class="param-header"> <span class="param-name">SPEED ANOMALY</span> <span class="param-unit" style="color:#1e7fcb">faible</span> </div> <p class="param-desc">Vitesse anormale pour le type de navire mais physiquement possible.</p> <div class="slider-row"> <input type="range" id="w_speed_anomaly" min="0.5" max="10" step="0.5" value="1.5"> <input type="number" class="param-val" id="w_speed_anomaly_val" min="0.5" max="10" step="0.5" value="1.5"> </div> </div> </div> </div>
-</div> <!-- Barre d'actions fixe -->
-<div class="actions"> <button class="btn btn-ghost" id="btn-reset">↺ Réinitialiser</button> <button class="btn btn-primary" id="btn-save" disabled>Appliquer les changements</button> <span class="save-status" id="save-status"></span>
-</div> <!-- Toast -->
-<div class="toast" id="toast">Paramètres appliqués</div> <script>const API = 'http://localhost:8080/api/config';
+<body>
+
+<!-- ═══ TOP BAR ═══ -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">MN</div>
+    <div class="tb-title-block">
+      <span class="tb-title">MICA Center</span>
+      <span class="tb-sub">Marine Nationale · AIS Watch</span>
+    </div>
+  </div>
+  <nav class="tb-nav">
+    <a href="dashboard.html">Globe</a>
+    <a href="dashboard_alertes.html">Alertes</a>
+    <a href="dashboard_suspects.html">Suspects</a>
+    <a href="dashboard_sts.html">STS</a>
+    <a href="dashboard_dark.html">Dark AIS</a>
+    <a href="stats.html">Stats</a>
+    <a href="dashboard_settings.html" class="active">Paramètres</a>
+  </nav>
+  <div class="tb-status">
+    <div class="ws-dot" id="ws-dot"></div>
+    <span class="tb-status-label" id="ws-label">Connexion…</span>
+  </div>
+  <div class="tb-status" style="border-right:1px solid var(--border-subtle)">
+    <span id="utc-clock">--:--:-- UTC</span>
+  </div>
+  <div class="tb-classif">
+    <span class="tb-classif-badge">DIFFUSION RESTREINTE</span>
+  </div>
+</header>
+
+<!-- ═══ CONTENU ═══ -->
+<main class="page-content">
+
+  <div class="page-header">
+    <div class="page-header-title">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+      </svg>
+      Paramètres de détection
+    </div>
+    <p class="page-header-sub">Ajustez les seuils en temps réel — les modifications s'appliquent immédiatement sans redémarrage du serveur.</p>
+  </div>
+
+  <!-- LOITERING -->
+  <div class="settings-section">
+    <div class="section-header s-loitering">
+      <span class="section-dot"></span>
+      Loitering — errance suspecte
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-loiter_radius_km">
+        <div class="param-header">
+          <span class="param-name">Rayon de zone</span>
+          <span class="param-unit">km</span>
+        </div>
+        <p class="param-desc">Diamètre maximal dans lequel le navire doit rester pour déclencher une alerte loitering.</p>
+        <div class="slider-row">
+          <input type="range" id="loiter_radius_km" min="1" max="20" step="0.5" value="5">
+          <input type="number" class="param-val" id="loiter_radius_km_val" min="1" max="20" step="0.5" value="5">
+        </div>
+      </div>
+      <div class="param-card" id="card-loiter_min_h">
+        <div class="param-header">
+          <span class="param-name">Durée minimale</span>
+          <span class="param-unit">heures</span>
+        </div>
+        <p class="param-desc">Temps minimum passé dans la zone avant de considérer le comportement suspect.</p>
+        <div class="slider-row">
+          <input type="range" id="loiter_min_h" min="0.5" max="12" step="0.5" value="2">
+          <input type="number" class="param-val" id="loiter_min_h_val" min="0.5" max="12" step="0.5" value="2">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STS -->
+  <div class="settings-section">
+    <div class="section-header s-sts">
+      <span class="section-dot"></span>
+      STS — Ship-to-Ship Transfer
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-sts_dist_km">
+        <div class="param-header">
+          <span class="param-name">Distance max entre navires</span>
+          <span class="param-unit">km</span>
+        </div>
+        <p class="param-desc">Distance maximale séparant deux navires pour être considérés en transfert STS. 0.5 km = 500 m.</p>
+        <div class="slider-row">
+          <input type="range" id="sts_dist_km" min="0.1" max="2" step="0.1" value="0.5">
+          <input type="number" class="param-val" id="sts_dist_km_val" min="0.1" max="2" step="0.1" value="0.5">
+        </div>
+      </div>
+      <div class="param-card" id="card-sts_min_checks">
+        <div class="param-header">
+          <span class="param-name">Durée de confirmation</span>
+          <span class="param-unit">cycles ×60s</span>
+        </div>
+        <p class="param-desc">Nombre de cycles consécutifs où les deux navires doivent être proches avant déclenchement d'alerte.</p>
+        <div class="slider-row">
+          <input type="range" id="sts_min_checks" min="1" max="10" step="1" value="3">
+          <input type="number" class="param-val" id="sts_min_checks_val" min="1" max="10" step="1" value="3">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DARK SHIPPING -->
+  <div class="settings-section">
+    <div class="section-header s-dark">
+      <span class="section-dot"></span>
+      Dark Shipping — silence AIS
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-dark_min">
+        <div class="param-header">
+          <span class="param-name">Délai d'alerte dark</span>
+          <span class="param-unit">minutes</span>
+        </div>
+        <p class="param-desc">Durée de silence AIS sans signal avant de considérer le navire comme "dark" et d'émettre une alerte.</p>
+        <div class="slider-row">
+          <input type="range" id="dark_min" min="5" max="60" step="5" value="15">
+          <input type="number" class="param-val" id="dark_min_val" min="5" max="60" step="5" value="15">
+        </div>
+      </div>
+      <div class="param-card" id="card-dark_expire_min">
+        <div class="param-header">
+          <span class="param-name">Expiration du suivi dark</span>
+          <span class="param-unit">minutes</span>
+        </div>
+        <p class="param-desc">Au-delà de ce délai de silence, le navire est retiré du suivi (probablement au port ou hors zone).</p>
+        <div class="slider-row">
+          <input type="range" id="dark_expire_min" min="30" max="480" step="30" value="120">
+          <input type="number" class="param-val" id="dark_expire_min_val" min="30" max="480" step="30" value="120">
+        </div>
+      </div>
+      <div class="param-card" id="card-dark_reapp_min_h">
+        <div class="param-header">
+          <span class="param-name">Dark min pour réapparition</span>
+          <span class="param-unit">heures</span>
+        </div>
+        <p class="param-desc">Durée de dark minimale pour activer la vérification de saut de position à la réapparition.</p>
+        <div class="slider-row">
+          <input type="range" id="dark_reapp_min_h" min="0.5" max="6" step="0.5" value="1">
+          <input type="number" class="param-val" id="dark_reapp_min_h_val" min="0.5" max="6" step="0.5" value="1">
+        </div>
+      </div>
+      <div class="param-card" id="card-dark_reapp_jump_km">
+        <div class="param-header">
+          <span class="param-name">Saut de réapparition</span>
+          <span class="param-unit">km</span>
+        </div>
+        <p class="param-desc">Saut minimum entre position extrapolée et position réelle pour déclencher une alerte DARK_REAPPEARANCE.</p>
+        <div class="slider-row">
+          <input type="range" id="dark_reapp_jump_km" min="10" max="300" step="10" value="50">
+          <input type="number" class="param-val" id="dark_reapp_jump_km_val" min="10" max="300" step="10" value="50">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VITESSE -->
+  <div class="settings-section">
+    <div class="section-header s-speed">
+      <span class="section-dot"></span>
+      Vitesse anormale
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-impossible_speed">
+        <div class="param-header">
+          <span class="param-name">Vitesse physiquement impossible</span>
+          <span class="param-unit">nœuds</span>
+        </div>
+        <p class="param-desc">Au-dessus de ce seuil, la vitesse est physiquement impossible pour tout navire commercial — spoofing GPS probable.</p>
+        <div class="slider-row">
+          <input type="range" id="impossible_speed" min="30" max="100" step="5" value="50">
+          <input type="number" class="param-val" id="impossible_speed_val" min="30" max="100" step="5" value="50">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DÉDUPLICATION -->
+  <div class="settings-section">
+    <div class="section-header s-dedup">
+      <span class="section-dot"></span>
+      Anti-doublon — déduplication
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-dedup_orange_s">
+        <div class="param-header">
+          <span class="param-name">Intervalle alerte orange</span>
+          <span class="param-unit">secondes</span>
+        </div>
+        <p class="param-desc">Délai minimum entre deux notifications orange identiques pour le même navire.</p>
+        <div class="slider-row">
+          <input type="range" id="dedup_orange_s" min="60" max="1800" step="60" value="300">
+          <input type="number" class="param-val" id="dedup_orange_s_val" min="60" max="1800" step="60" value="300">
+        </div>
+      </div>
+      <div class="param-card" id="card-dedup_red_s">
+        <div class="param-header">
+          <span class="param-name">Intervalle alerte rouge</span>
+          <span class="param-unit">secondes</span>
+        </div>
+        <p class="param-desc">Délai minimum entre deux notifications rouges identiques pour le même navire.</p>
+        <div class="slider-row">
+          <input type="range" id="dedup_red_s" min="30" max="900" step="30" value="180">
+          <input type="number" class="param-val" id="dedup_red_s_val" min="30" max="900" step="30" value="180">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POIDS DE RISQUE -->
+  <div class="settings-section">
+    <div class="section-header s-risk">
+      <span class="section-dot"></span>
+      Poids de risque — score /10
+    </div>
+    <div class="params-grid">
+      <div class="param-card" id="card-w_watchlist_hit">
+        <div class="param-header">
+          <span class="param-name">WATCHLIST HIT</span>
+          <span class="param-unit unit-critical">critique</span>
+        </div>
+        <p class="param-desc">Navire identifié dans la base de sanctions (OFAC, ONU, UK OFSI…).</p>
+        <div class="slider-row">
+          <input type="range" id="w_watchlist_hit" min="0.5" max="10" step="0.5" value="5">
+          <input type="number" class="param-val" id="w_watchlist_hit_val" min="0.5" max="10" step="0.5" value="5">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_dark_reappearance">
+        <div class="param-header">
+          <span class="param-name">DARK REAPPEARANCE</span>
+          <span class="param-unit unit-high">élevé</span>
+        </div>
+        <p class="param-desc">Réapparition avec saut de position inexpliqué après silence AIS.</p>
+        <div class="slider-row">
+          <input type="range" id="w_dark_reappearance" min="0.5" max="10" step="0.5" value="4">
+          <input type="number" class="param-val" id="w_dark_reappearance_val" min="0.5" max="10" step="0.5" value="4">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_dark_shipping">
+        <div class="param-header">
+          <span class="param-name">DARK SHIPPING</span>
+          <span class="param-unit unit-high">élevé</span>
+        </div>
+        <p class="param-desc">Coupure volontaire du signal AIS en route.</p>
+        <div class="slider-row">
+          <input type="range" id="w_dark_shipping" min="0.5" max="10" step="0.5" value="4">
+          <input type="number" class="param-val" id="w_dark_shipping_val" min="0.5" max="10" step="0.5" value="4">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_sts_detected">
+        <div class="param-header">
+          <span class="param-name">STS DETECTED</span>
+          <span class="param-unit unit-high">élevé</span>
+        </div>
+        <p class="param-desc">Transfert ship-to-ship confirmé en mer.</p>
+        <div class="slider-row">
+          <input type="range" id="w_sts_detected" min="0.5" max="10" step="0.5" value="4.5">
+          <input type="number" class="param-val" id="w_sts_detected_val" min="0.5" max="10" step="0.5" value="4.5">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_loitering">
+        <div class="param-header">
+          <span class="param-name">LOITERING</span>
+          <span class="param-unit unit-med">moyen</span>
+        </div>
+        <p class="param-desc">Navire en attente stationnaire prolongée sans raison déclarée.</p>
+        <div class="slider-row">
+          <input type="range" id="w_loitering" min="0.5" max="10" step="0.5" value="3">
+          <input type="number" class="param-val" id="w_loitering_val" min="0.5" max="10" step="0.5" value="3">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_flag_mismatch">
+        <div class="param-header">
+          <span class="param-name">FLAG MISMATCH</span>
+          <span class="param-unit unit-med">moyen</span>
+        </div>
+        <p class="param-desc">Pavillon déclaré différent du pays d'immatriculation MMSI pour un État sous sanctions.</p>
+        <div class="slider-row">
+          <input type="range" id="w_flag_mismatch" min="0.5" max="10" step="0.5" value="3.5">
+          <input type="number" class="param-val" id="w_flag_mismatch_val" min="0.5" max="10" step="0.5" value="3.5">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_speed_impossible">
+        <div class="param-header">
+          <span class="param-name">SPEED IMPOSSIBLE</span>
+          <span class="param-unit unit-med">moyen</span>
+        </div>
+        <p class="param-desc">Vitesse physiquement irréaliste — probable spoofing GPS.</p>
+        <div class="slider-row">
+          <input type="range" id="w_speed_impossible" min="0.5" max="10" step="0.5" value="3">
+          <input type="number" class="param-val" id="w_speed_impossible_val" min="0.5" max="10" step="0.5" value="3">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_position_jump">
+        <div class="param-header">
+          <span class="param-name">POSITION JUMP</span>
+          <span class="param-unit unit-low">faible</span>
+        </div>
+        <p class="param-desc">Saut de position incohérent avec la vitesse déclarée.</p>
+        <div class="slider-row">
+          <input type="range" id="w_position_jump" min="0.5" max="10" step="0.5" value="2.5">
+          <input type="number" class="param-val" id="w_position_jump_val" min="0.5" max="10" step="0.5" value="2.5">
+        </div>
+      </div>
+      <div class="param-card" id="card-w_speed_anomaly">
+        <div class="param-header">
+          <span class="param-name">SPEED ANOMALY</span>
+          <span class="param-unit unit-low">faible</span>
+        </div>
+        <p class="param-desc">Vitesse anormale pour le type de navire mais physiquement possible.</p>
+        <div class="slider-row">
+          <input type="range" id="w_speed_anomaly" min="0.5" max="10" step="0.5" value="1.5">
+          <input type="number" class="param-val" id="w_speed_anomaly_val" min="0.5" max="10" step="0.5" value="1.5">
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══ BARRE D'ACTIONS FIXE ═══ -->
+<div class="actions-bar">
+  <button class="btn btn-ghost" id="btn-reset">↺ Réinitialiser</button>
+  <button class="btn btn-primary" id="btn-save" disabled>Appliquer les changements</button>
+  <span class="save-status" id="save-status"></span>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast" id="toast">Paramètres appliqués</div>
+
+<script>
+const API = 'http://localhost:8080/api/config';
 const DEFAULTS = {};
 const dirty = new Set();
 
-/* ── Initialisation : lecture de l'état serveur ── */
+/* ── UTC Clock ── */
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('utc-clock').textContent = `${h}:${m}:${s} UTC`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ── Lecture config serveur ── */
 async function loadConfig() {
   try {
     const r = await fetch(API);
     const cfg = await r.json();
     applyConfig(cfg);
     Object.assign(DEFAULTS, cfg);
+    const dot = document.getElementById('ws-dot');
+    const lbl = document.getElementById('ws-label');
+    dot.className = 'ws-dot ok';
+    lbl.textContent = 'Serveur actif';
   } catch(e) {
-    document.getElementById('save-status').textContent = 'Serveur inaccessible';
+    const dot = document.getElementById('ws-dot');
+    const lbl = document.getElementById('ws-label');
+    dot.className = 'ws-dot err';
+    lbl.textContent = 'Serveur hors ligne';
+    document.getElementById('save-status').textContent = 'Serveur inaccessible — valeurs par défaut';
     document.getElementById('save-status').className = 'save-status err';
   }
 }
 
 function applyConfig(cfg) {
   for (const [key, val] of Object.entries(cfg)) {
-    const sl = document.getElementById(key);
+    const sl  = document.getElementById(key);
     const inp = document.getElementById(key + '_val');
     if (!sl || !inp) continue;
-    sl.value = val;
+    sl.value  = val;
     inp.value = val;
     updateSliderFill(sl);
   }
@@ -172,16 +685,16 @@ function updateSliderFill(sl) {
 }
 
 function wire(key) {
-  const sl = document.getElementById(key);
+  const sl  = document.getElementById(key);
   const inp = document.getElementById(key + '_val');
   if (!sl || !inp) return;
 
-  sl.addEventListener('input', () =>{
+  sl.addEventListener('input', () => {
     inp.value = sl.value;
     updateSliderFill(sl);
     markDirty(key);
   });
-  inp.addEventListener('input', () =>{
+  inp.addEventListener('input', () => {
     sl.value = inp.value;
     updateSliderFill(sl);
     markDirty(key);
@@ -193,12 +706,13 @@ function markDirty(key) {
   dirty.add(key);
   document.getElementById('card-' + key)?.classList.add('changed');
   document.getElementById('btn-save').disabled = false;
-  document.getElementById('save-status').textContent = dirty.size + ' paramètre(s) modifié(s)';
-  document.getElementById('save-status').className = 'save-status';
+  const st = document.getElementById('save-status');
+  st.textContent = dirty.size + ' paramètre(s) modifié(s)';
+  st.className = 'save-status pending';
 }
 
 /* ── Sauvegarder ── */
-document.getElementById('btn-save').addEventListener('click', async () =>{
+document.getElementById('btn-save').addEventListener('click', async () => {
   const patch = {};
   for (const key of dirty) {
     const inp = document.getElementById(key + '_val');
@@ -213,25 +727,29 @@ document.getElementById('btn-save').addEventListener('click', async () =>{
     const res = await r.json();
     if (res.ok) {
       dirty.clear();
-      document.querySelectorAll('.param-card').forEach(c =>c.classList.remove('changed'));
+      document.querySelectorAll('.param-card').forEach(c => c.classList.remove('changed'));
       document.getElementById('btn-save').disabled = true;
-      document.getElementById('save-status').textContent = '';
-      showToast(' Paramètres appliqués en temps réel');
+      const st = document.getElementById('save-status');
+      st.textContent = '';
+      st.className = 'save-status';
+      showToast('Paramètres appliqués en temps réel');
     }
   } catch(e) {
-    document.getElementById('save-status').textContent = 'Erreur de connexion';
-    document.getElementById('save-status').className = 'save-status err';
+    const st = document.getElementById('save-status');
+    st.textContent = 'Erreur de connexion';
+    st.className = 'save-status err';
   }
 });
 
 /* ── Réinitialiser ── */
-document.getElementById('btn-reset').addEventListener('click', () =>{
+document.getElementById('btn-reset').addEventListener('click', () => {
   applyConfig(DEFAULTS);
   dirty.clear();
-  document.querySelectorAll('.param-card').forEach(c =>c.classList.remove('changed'));
+  document.querySelectorAll('.param-card').forEach(c => c.classList.remove('changed'));
   document.getElementById('btn-save').disabled = false;
-  document.getElementById('save-status').textContent = 'Valeurs réinitialisées — cliquez Appliquer';
-  document.getElementById('save-status').className = 'save-status';
+  const st = document.getElementById('save-status');
+  st.textContent = 'Valeurs réinitialisées — cliquez Appliquer pour confirmer';
+  st.className = 'save-status pending';
 });
 
 /* ── Toast ── */
@@ -239,7 +757,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() =>t.classList.remove('show'), 2800);
+  setTimeout(() => t.classList.remove('show'), 2800);
 }
 
 /* ── Câblage de tous les sliders ── */

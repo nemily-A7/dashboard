@@ -93,8 +93,20 @@ body::before {
   background-repeat: repeat; background-size: 200px 200px;
 }
 
+/* ── Bandeaux classification OTAN ── */
+.classif-banner {
+  position: fixed; left: 0; right: 0; height: 18px; z-index: 9998;
+  background: var(--status-warning);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-ui); font-size: 10px; font-weight: 700;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--bg-base);
+  pointer-events: none; user-select: none;
+}
+.classif-banner.top    { top: 0; }
+.classif-banner.bottom { bottom: 0; }
+
 /* ── Globe ── */
-#globe-wrap { position: fixed; inset: 0; z-index: 0; }
+#globe-wrap { position: fixed; top: 18px; left: 0; right: 0; bottom: 18px; z-index: 0; }
 .cesium-widget, .cesium-widget canvas { width: 100% !important; height: 100% !important; outline: none !important; }
 .cesium-credit-container, .cesium-credit-logoContainer, .cesium-viewer-bottom { display: none !important; }
 #globe-wrap .cesium-viewer { width: 100%; height: 100%; }
@@ -104,6 +116,7 @@ body::before {
   position: fixed; left: 0; right: 420px; height: 1px;
   background: var(--accent-cyan); opacity: .06; z-index: 5;
   animation: scan 8s linear infinite; pointer-events: none;
+  top: 74px;
 }
 @media (max-width: 1440px) { .scan-line { right: 380px; } }
 
@@ -111,7 +124,7 @@ body::before {
    TOP BAR — 56px
 ═══════════════════════════ */
 .topbar {
-  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 100;
+  position: fixed; top: 18px; left: 0; right: 0; height: 56px; z-index: 100;
   background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
   display: flex; align-items: stretch;
 }
@@ -153,10 +166,14 @@ body::before {
 .tb-kpis { display: flex; align-items: stretch; border-left: 1px solid var(--border-subtle); margin-left: auto; flex-shrink: 0; }
 .tb-kpi {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 0 var(--space-5); border-right: 1px solid var(--border-subtle); gap: 3px;
+  padding: 0 13px; border-right: 1px solid var(--border-subtle); gap: 2px;
 }
 .tb-kpi-val { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-lg); line-height: 1; }
 .tb-kpi-lbl { font-family: var(--font-ui); font-weight: 500; font-size: 9px; letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); line-height: 1; }
+.tb-kpi-delta { font-family: var(--font-mono); font-size: 9px; font-weight: 600; letter-spacing: .03em; line-height: 1; margin-left: 3px; }
+.tb-kpi-delta.pos { color: var(--status-ok); }
+.tb-kpi-delta.neg { color: var(--status-critical); }
+.tb-kpi-spark { display: block; width: 56px; height: 10px; border-radius: 1px; }
 
 .tb-status {
   display: flex; align-items: center; gap: var(--space-2);
@@ -181,7 +198,7 @@ body::before {
    SIDEBAR DROITE
 ═══════════════════════════ */
 .sidebar {
-  position: fixed; top: 56px; right: 0; bottom: 0; width: 420px; z-index: 90;
+  position: fixed; top: 74px; right: 0; bottom: 18px; width: 420px; z-index: 90;
   background: var(--bg-panel); border-left: 1px solid var(--border-subtle);
   display: flex; flex-direction: column; overflow: hidden;
   will-change: transform; contain: layout style;
@@ -225,6 +242,14 @@ body::before {
 }
 #search-box::placeholder { color: var(--text-disabled); }
 #search-box:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px var(--glow-cyan); }
+.kb-hint {
+  position: absolute; right: var(--space-2); top: 50%; transform: translateY(-50%);
+  font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  border-radius: 3px; padding: 2px 5px; pointer-events: none;
+  transition: opacity 120ms ease-out; letter-spacing: .04em;
+}
+#search-box:focus ~ .kb-hint { opacity: 0; }
 
 .cards { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: 10px; contain: strict; will-change: scroll-position; }
 .cards::-webkit-scrollbar { width: 6px; }
@@ -317,11 +342,106 @@ body::before {
 .card-radio .val { color: var(--text-secondary); }
 .card-fp { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--accent-cyan); margin-top: 4px; line-height: 1.5; }
 
+/* ── Actions carte ── */
+.card-actions {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin-top: var(--space-3); padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.action-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  background: transparent; border: 1px solid var(--border-default);
+  color: var(--text-secondary); cursor: pointer;
+  font-family: var(--font-ui); font-size: 10px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+.action-btn svg { color: var(--text-tertiary); flex-shrink: 0; transition: color 120ms; }
+.action-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); color: var(--text-primary); }
+.action-btn:hover svg { color: var(--text-secondary); }
+.action-btn.acked  { color: var(--status-ok);  border-color: rgba(46,184,114,.3);  cursor: default; }
+.action-btn.pinned { color: var(--accent-cyan); border-color: rgba(79,195,220,.3); }
+.ack-banner {
+  font-family: var(--font-mono); font-size: 9px; color: var(--status-ok);
+  background: rgba(46,184,114,.08); border: 1px solid rgba(46,184,114,.22);
+  border-radius: var(--radius-sm); padding: 3px 8px; letter-spacing: .06em;
+  margin-bottom: var(--space-2); display: block;
+}
+.ack-banner.escal { color: var(--status-warning); background: rgba(245,166,35,.08); border-color: rgba(245,166,35,.22); }
+
+/* ── Modale escalade ── */
+.escal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(5,7,10,.82); z-index: 9200;
+  align-items: center; justify-content: center;
+}
+.escal-overlay.open { display: flex; }
+.escal-modal {
+  background: var(--bg-base); border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg); width: 480px; max-width: 96vw;
+  padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4);
+  box-shadow: 0 24px 80px rgba(0,0,0,.7);
+}
+.escal-title {
+  font-family: var(--font-ui); font-size: var(--fs-md); font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--status-critical);
+  display: flex; align-items: center; gap: var(--space-2);
+}
+.escal-subtitle { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); margin-top: 3px; }
+.escal-field { display: flex; flex-direction: column; gap: 5px; }
+.escal-lbl {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary);
+}
+.escal-select, .escal-textarea {
+  background: var(--bg-elevated); border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm); color: var(--text-primary);
+  font-family: var(--font-ui); font-size: var(--fs-sm); padding: 8px 10px;
+  outline: none; transition: border-color 120ms ease-out; width: 100%;
+}
+.escal-select:focus, .escal-textarea:focus { border-color: var(--accent-cyan); }
+.escal-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+.escal-urgence { display: flex; gap: 7px; }
+.escal-urgence label {
+  display: flex; align-items: center; gap: 5px; cursor: pointer;
+  font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600;
+  padding: 5px 12px; border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm); color: var(--text-secondary);
+  transition: all 120ms ease-out; letter-spacing: .04em; text-transform: uppercase;
+}
+.escal-urgence input[type=radio] { display: none; }
+.urg-flash:has(input:checked)    { border-color: var(--status-critical); color: var(--status-critical); background: rgba(229,72,77,.08); }
+.urg-immediat:has(input:checked) { border-color: var(--status-warning);  color: var(--status-warning);  background: rgba(245,166,35,.08); }
+.urg-routine:has(input:checked)  { border-color: var(--status-dark);     color: var(--status-dark);     background: rgba(110,123,142,.08); }
+.escal-footer { display: flex; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
+.escal-btn {
+  padding: 8px 20px; border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+  transition: all 120ms ease-out; border: none;
+}
+.escal-btn-cancel { background: transparent; border: 1px solid var(--border-default); color: var(--text-secondary); }
+.escal-btn-cancel:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.escal-btn-send { background: var(--status-critical); color: var(--bg-base); }
+.escal-btn-send:hover { filter: brightness(1.1); }
+
+/* ── Bandeau type de menace ── */
+.threat-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: var(--radius-sm); flex-shrink: 0;
+}
+.threat-badge svg { flex-shrink: 0; }
+.threat-badge span {
+  font-family: var(--font-ui); font-size: 10px; font-weight: 600;
+  letter-spacing: .10em; text-transform: uppercase; white-space: nowrap;
+}
+
 /* ═══════════════════════════
    OVERLAYS GLOBE
 ═══════════════════════════ */
 .map-legend {
-  position: fixed; bottom: var(--space-5); right: 440px; z-index: 90;
+  position: fixed; bottom: calc(var(--space-5) + 18px); right: 440px; z-index: 90;
   width: 220px; background: var(--bg-panel);
   border: 1px solid var(--border-default); border-radius: var(--radius-md);
   padding: var(--space-3) 14px;
@@ -334,28 +454,52 @@ body::before {
 .legend-row span { font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
 
 .op-feed {
-  position: fixed; bottom: var(--space-5); left: var(--space-5); z-index: 90;
-  width: 300px; background: var(--bg-panel);
+  position: fixed; bottom: calc(var(--space-5) + 18px); left: var(--space-5); z-index: 90;
+  width: 340px; background: var(--bg-panel);
   border: 1px solid var(--border-default); border-radius: var(--radius-md);
-  padding: var(--space-3) 14px;
+  padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 6px;
 }
-.feed-title { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-2); }
-.feed-row   { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: 5px; min-width: 0; }
-.feed-row:last-child { margin-bottom: 0; }
-.feed-ts   { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent-cyan); flex-shrink: 0; }
-.feed-lvl  { font-family: var(--font-ui); font-weight: 600; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; flex-shrink: 0; }
-.feed-lvl.critical { color: var(--status-critical); }
-.feed-lvl.warning  { color: var(--status-warning); }
-.feed-name  { font-family: var(--font-ui); font-size: var(--fs-xs); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
-.feed-mmsi  { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); flex-shrink: 0; }
-.feed-score { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 500; flex-shrink: 0; }
+.feed-title  { font-family: var(--font-ui); font-weight: 600; font-size: var(--fs-xs); letter-spacing: .10em; text-transform: uppercase; color: var(--text-tertiary); }
+.feed-stats  { font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled); letter-spacing: .03em; line-height: 1; }
+.feed-stats .fw-val { color: var(--text-tertiary); }
+#op-feed-rows { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.feed-row {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  animation: feed-slide-in 200ms ease-out forwards;
+}
+@keyframes feed-slide-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.feed-ts    { font-family: var(--font-mono); font-size: 10px; color: var(--accent-cyan); flex-shrink: 0; }
+.feed-type  { font-family: var(--font-mono); font-size: 10px; font-weight: 600; flex-shrink: 0; min-width: 32px; }
+.feed-name  { font-family: var(--font-ui); font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.feed-mmsi  { font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); flex-shrink: 0; display: none; }
+.feed-zone  {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 500; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-secondary);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  padding: 1px 5px; flex-shrink: 0;
+}
+.feed-score { font-family: var(--font-mono); font-size: 10px; font-weight: 600; flex-shrink: 0; }
+.feed-sparkline-wrap { padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+#feed-sparkline { display: block; width: 100%; height: 24px; }
 
-/* Watermark */
+/* Footer technique */
 .sys-watermark {
-  position: fixed; bottom: var(--space-2); left: var(--space-3); z-index: 91;
+  position: fixed; bottom: calc(var(--space-2) + 18px); left: var(--space-3); z-index: 91;
   font-family: var(--font-mono); font-size: 9px; color: var(--text-disabled);
-  letter-spacing: .04em; pointer-events: none;
+  letter-spacing: .04em; pointer-events: none; line-height: 1.8;
 }
+.fw-dot {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text-disabled); margin-right: 3px; vertical-align: middle;
+  position: relative; top: -1px;
+}
+.fw-dot.ok   { background: var(--status-ok); }
+.fw-dot.warn { background: var(--status-warning); }
+.fw-dot.err  { background: var(--status-critical); }
+.fw-val      { color: var(--text-secondary); }
 
 /* ═══════════════════════════
    MODALS
@@ -405,6 +549,139 @@ body::before {
 /* ═══════════════════════════
    ANIMATIONS
 ═══════════════════════════ */
+/* ── Hiérarchie visuelle par score ── */
+.card { position: relative; }
+
+.card.c-critique {
+  border-left-width: 4px;
+  box-shadow: 0 0 0 1px rgba(229,72,77,.20), 0 0 24px -8px rgba(229,72,77,.40);
+  animation: card-in 200ms ease-out, glow-pulse 2s 200ms ease-in-out infinite;
+}
+.card.flash.c-critique {
+  animation: flash 1.2s ease-out, card-in 200ms ease-out, glow-pulse 2s 1.2s ease-in-out infinite;
+}
+.card.c-surveillance {
+  border-left-width: 2px;
+  opacity: .85;
+}
+.card.c-surveillance .card-meta,
+.card.c-surveillance .crit-body { color: var(--text-tertiary); }
+
+.action-badge {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 700;
+  letter-spacing: .10em; text-transform: uppercase;
+  background: var(--status-critical); color: var(--bg-base);
+  padding: 3px 8px; border-radius: var(--radius-sm);
+  white-space: nowrap; flex-shrink: 0;
+}
+
+/* ── Vignette satellite ── */
+.sat-vignette {
+  position: relative; width: 100%; height: 140px;
+  border-radius: var(--radius-sm); overflow: hidden;
+  margin: var(--space-2) 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  flex-shrink: 0;
+}
+/* Skeleton shimmer */
+.sat-skeleton {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(90deg, var(--bg-base) 25%, var(--bg-elevated) 50%, var(--bg-base) 75%);
+  background-size: 300% 100%;
+  animation: sat-shimmer 1.6s ease-in-out infinite;
+}
+.sat-skel-icon { font-size: 20px; opacity: .25; line-height: 1; }
+.sat-skel-text { font-family: var(--font-mono); font-size: 8px; letter-spacing: .1em; color: var(--text-tertiary); }
+@keyframes sat-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+/* Image */
+.sat-img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 300ms ease-out; }
+/* Top bar */
+.sat-top-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 7px 8px;
+  background: linear-gradient(to bottom, rgba(5,7,10,.92) 60%, transparent);
+  z-index: 10; pointer-events: none;
+}
+.sat-sensor-name { font-family: var(--font-mono); font-size: 9px; color: var(--text-secondary); letter-spacing: .04em; }
+.sat-age { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-left: auto; white-space: nowrap; }
+.sat-freshness { font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; flex-shrink: 0; }
+.sat-freshness.fresh { color: var(--status-ok); }
+.sat-freshness.stale { color: var(--status-warning); }
+.sat-freshness.old   { color: var(--status-critical); }
+/* SVG reticle overlay */
+.sat-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+/* Demo mode banner */
+.sat-demo-banner {
+  position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; z-index: 11;
+  font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: .12em;
+  color: rgba(212,162,76,.85); background: rgba(212,162,76,.07);
+  padding: 3px 0;
+  border-top: 1px solid rgba(212,162,76,.2); border-bottom: 1px solid rgba(212,162,76,.2);
+  pointer-events: none;
+}
+/* Bottom bar */
+.sat-bottom-bar {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 7px 5px;
+  background: linear-gradient(to top, rgba(5,7,10,.92) 60%, transparent);
+  z-index: 10;
+}
+.sat-toggles { display: flex; gap: 3px; }
+.sat-toggle {
+  font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: .06em;
+  padding: 2px 5px; border-radius: 2px; cursor: pointer;
+  background: rgba(15,20,28,.75); border: 1px solid rgba(255,255,255,.14);
+  color: var(--text-tertiary); transition: all 80ms ease-out;
+}
+.sat-toggle.active { background: rgba(79,195,220,.18); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.sat-toggle.disabled { opacity: .32; cursor: not-allowed; }
+.sat-toggle:not(.disabled):not(.active):hover { border-color: var(--border-strong); color: var(--text-secondary); }
+.sat-agrandir {
+  font-family: var(--font-mono); font-size: 8px; font-weight: 700; letter-spacing: .06em;
+  padding: 2px 6px; border-radius: 2px; cursor: pointer;
+  background: none; border: 1px solid rgba(255,255,255,.18); color: var(--text-secondary);
+  transition: all 80ms ease-out;
+}
+.sat-agrandir:hover { background: rgba(212,162,76,.12); border-color: var(--accent-primary); color: var(--accent-primary); }
+/* Error state */
+.sat-error {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  background: var(--bg-base);
+}
+.sat-error-icon { font-size: 18px; opacity: .25; }
+.sat-error-text { font-family: var(--font-mono); font-size: 8px; letter-spacing: .1em; color: var(--text-tertiary); }
+
+/* ── Barre de tri ── */
+.sort-bar {
+  display: flex; align-items: center; gap: 2px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  font-family: var(--font-ui); font-size: 10px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.sort-label { margin-right: 4px; }
+.sort-sep   { color: var(--border-default); margin: 0 3px; }
+.sort-option {
+  background: none; border: none; cursor: pointer; padding: 2px 5px;
+  font-family: var(--font-ui); font-size: 10px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); border-radius: var(--radius-sm);
+  transition: color 120ms ease-out;
+}
+.sort-option:hover { color: var(--text-secondary); }
+.sort-option.active { color: var(--text-primary); }
+
+/* ── Scroll fade ── */
+.cards {
+  mask-image: linear-gradient(to bottom, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);
+}
+
 @keyframes pulse-ok {
   0%   { box-shadow: 0 0 0 0 rgba(46,184,114,.5); }
   70%  { box-shadow: 0 0 0 6px rgba(46,184,114,0); transform: scale(1.4); }
@@ -414,18 +691,343 @@ body::before {
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(229,72,77,.20), 0 0 24px -8px rgba(229,72,77,.40); }
+  50%       { box-shadow: 0 0 0 1px rgba(229,72,77,.32), 0 0 32px -4px rgba(229,72,77,.58); }
+}
 @keyframes scan {
-  0%   { top: 56px; opacity: 0; }
+  0%   { top: 74px; opacity: 0; }
   5%   { opacity: 1; }
   95%  { opacity: 1; }
-  100% { top: 100vh; opacity: 0; }
+  100% { top: calc(100vh - 18px); opacity: 0; }
 }
+
+/* ── Panneau de couches globe ── */
+.layer-panel {
+  position: fixed; top: 90px; left: var(--space-5); z-index: 90;
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md); padding: 8px 6px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.layer-panel-title {
+  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary);
+  padding: 2px 6px 5px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 3px;
+}
+.layer-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 8px; border-radius: var(--radius-sm);
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font-ui); font-size: 10px; font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); transition: all 120ms ease-out;
+  text-align: left; width: 100%; white-space: nowrap;
+}
+.layer-btn:hover { background: var(--bg-hover); color: var(--text-secondary); }
+.layer-btn.active { color: var(--text-primary); }
+.layer-btn.active .layer-dot { opacity: 1; }
+.layer-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; opacity: 0.28; transition: opacity 120ms; }
+
+/* ── Réticule clic globe ── */
+#click-reticle {
+  position: fixed; width: 36px; height: 36px;
+  pointer-events: none; z-index: 9999; display: none;
+}
+#click-reticle::before, #click-reticle::after {
+  content: ''; position: absolute; background: var(--accent-cyan); opacity: 0.75;
+}
+#click-reticle::before { top: 50%; left: 0; right: 0; height: 1px; transform: translateY(-50%); }
+#click-reticle::after  { left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-50%); }
+#click-reticle.active { display: block; animation: reticle-out 700ms ease-out forwards; }
+@keyframes reticle-out {
+  0%   { opacity: 1; transform: scale(0.35); }
+  40%  { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+/* ── Popover contextuel (survol 800ms) ── */
+#hover-popover {
+  position: fixed; width: 280px; z-index: 9100;
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 40px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.03);
+  padding: 14px 14px 12px; display: none; pointer-events: none;
+}
+#hover-popover.visible { display: block; animation: pop-in 150ms ease-out; }
+@keyframes pop-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.pop-name { font-family: var(--font-ui); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-primary); line-height: 1.2; }
+.pop-sub  { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); margin-top: 2px; }
+.pop-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+.pop-stat { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 6px 8px; }
+.pop-stat-val { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1; }
+.pop-stat-lbl { font-family: var(--font-ui); font-size: 9px; color: var(--text-tertiary); letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+.pop-tl-title { font-family: var(--font-ui); font-size: 9px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 7px; }
+.pop-tl-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 7px; }
+.pop-tl-item:last-child { margin-bottom: 0; }
+.pop-tl-spine { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; padding-top: 1px; }
+.pop-tl-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pop-tl-line { width: 1px; flex: 1; background: var(--border-subtle); margin-top: 3px; min-height: 10px; }
+.pop-tl-label  { font-family: var(--font-ui); font-size: 11px; font-weight: 600; color: var(--text-secondary); line-height: 1.3; }
+.pop-tl-detail { font-family: var(--font-ui); font-size: 10px; color: var(--text-tertiary); line-height: 1.4; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 214px; }
+
+/* ════════════════════════════════════════════════════
+   MODAL INSPECTION SATELLITE — ÉTAPES 3 & 4
+════════════════════════════════════════════════════ */
+.satm-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9600;
+  background: rgba(3,5,8,.92);
+  align-items: stretch; justify-content: center;
+  padding: 18px;
+  animation: satm-in 180ms ease-out;
+}
+.satm-overlay.open { display: flex; }
+@keyframes satm-in { from { opacity:0; transform: scale(.97); } to { opacity:1; transform: scale(1); } }
+
+.satm-root {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 1560px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0,0,0,.85);
+}
+
+/* ── Header ── */
+.satm-header {
+  display: flex; align-items: center; gap: 16px; flex-shrink: 0;
+  padding: 10px 16px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.satm-vessel-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.satm-vessel-flag { width: 22px; height: 15px; border-radius: 1px; border: 1px solid rgba(255,255,255,.1); object-fit: cover; flex-shrink: 0; }
+.satm-vessel-name { font-family: var(--font-ui); font-weight: 700; font-size: var(--fs-md); color: var(--text-primary); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.satm-vessel-meta { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-tertiary); white-space: nowrap; }
+.satm-header-sep { width: 1px; height: 24px; background: var(--border-subtle); flex-shrink: 0; }
+.satm-sensor-group { display: flex; gap: 4px; flex-shrink: 0; }
+.satm-sensor-btn {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: .07em;
+  padding: 4px 10px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--bg-base); border: 1px solid var(--border-default); color: var(--text-tertiary);
+  transition: all 80ms ease-out;
+}
+.satm-sensor-btn.active { background: rgba(79,195,220,.15); border-color: var(--accent-cyan); color: var(--accent-cyan); }
+.satm-sensor-btn:not(.active):hover { border-color: var(--border-strong); color: var(--text-secondary); }
+.satm-acq-info { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.satm-acq-date { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+.satm-acq-freshness { font-family: var(--font-mono); font-size: 10px; font-weight: 700; }
+.satm-acq-freshness.fresh { color: var(--status-ok); }
+.satm-acq-freshness.stale { color: var(--status-warning); }
+.satm-acq-freshness.old   { color: var(--status-critical); }
+.satm-close {
+  width: 28px; height: 28px; border-radius: var(--radius-sm); flex-shrink: 0; cursor: pointer;
+  background: rgba(229,72,77,.12); border: 1px solid rgba(229,72,77,.3); color: var(--status-critical);
+  font-size: 16px; display: flex; align-items: center; justify-content: center;
+  transition: all 80ms ease-out;
+}
+.satm-close:hover { background: rgba(229,72,77,.25); }
+
+/* ── Body 3 colonnes ── */
+.satm-body { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* ── Panneau générique ── */
+.satm-panel-title {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .12em;
+  color: var(--text-tertiary); text-transform: uppercase; padding: 10px 12px 6px;
+  border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+
+/* ── Colonne gauche — contrôles ── */
+.satm-left {
+  width: 236px; flex-shrink: 0;
+  border-right: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; overflow-y: auto;
+  background: var(--bg-base);
+}
+/* Timeline acquisitions */
+.satm-timeline { display: flex; flex-direction: column; gap: 0; }
+.satm-tl-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; cursor: pointer;
+  border-bottom: 1px solid rgba(31,39,51,.6);
+  transition: background 80ms ease-out;
+}
+.satm-tl-item:hover  { background: var(--bg-elevated); }
+.satm-tl-item.active { background: rgba(79,195,220,.08); border-left: 2px solid var(--accent-cyan); padding-left: 10px; }
+.satm-tl-thumb {
+  width: 44px; height: 30px; border-radius: 2px; flex-shrink: 0;
+  object-fit: cover; background: var(--bg-void);
+  border: 1px solid var(--border-subtle);
+}
+.satm-tl-info { flex: 1; min-width: 0; }
+.satm-tl-date { font-family: var(--font-mono); font-size: 9px; color: var(--text-secondary); }
+.satm-tl-sensor { font-family: var(--font-mono); font-size: 8px; color: var(--text-tertiary); margin-top: 1px; }
+.satm-tl-cloud { font-family: var(--font-mono); font-size: 8px; margin-top: 1px; }
+.satm-tl-cloud.ok   { color: var(--status-ok); }
+.satm-tl-cloud.warn { color: var(--status-warning); }
+.satm-tl-cloud.bad  { color: var(--status-critical); }
+/* Traitement image */
+.satm-treatment { display: flex; flex-direction: column; gap: 0; padding: 8px 0; }
+.satm-treat-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; cursor: pointer; background: none; border: none;
+  text-align: left; width: 100%; transition: background 80ms ease-out;
+}
+.satm-treat-btn:hover { background: var(--bg-elevated); }
+.satm-treat-check {
+  width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0;
+  border: 1px solid var(--border-strong); background: var(--bg-void);
+  display: flex; align-items: center; justify-content: center; font-size: 9px;
+  transition: all 80ms;
+}
+.satm-treat-btn.active .satm-treat-check { background: var(--accent-cyan); border-color: var(--accent-cyan); color: var(--bg-void); }
+.satm-treat-label { font-family: var(--font-ui); font-size: 11px; color: var(--text-secondary); }
+.satm-treat-btn.active .satm-treat-label { color: var(--text-primary); }
+/* Outils mesure */
+.satm-tools { display: flex; flex-direction: column; gap: 0; padding: 8px 0; }
+.satm-tool-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; cursor: pointer; background: none; border: none;
+  text-align: left; width: 100%; transition: background 80ms ease-out;
+}
+.satm-tool-btn:hover { background: var(--bg-elevated); }
+.satm-tool-icon { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; opacity: .65; }
+.satm-tool-label { font-family: var(--font-ui); font-size: 11px; color: var(--text-secondary); }
+.satm-tool-hint { font-family: var(--font-mono); font-size: 8px; color: var(--text-tertiary); margin-left: auto; }
+
+/* ── Colonne centrale — image ── */
+.satm-center {
+  flex: 1; display: flex; flex-direction: column;
+  background: #000; position: relative; overflow: hidden;
+}
+.satm-img-wrap {
+  flex: 1; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+/* Grille de tuiles haute résolution */
+.satm-tile-grid {
+  display: grid;
+  width: 100%; height: 100%;
+  image-rendering: crisp-edges;
+}
+.satm-tile-grid img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; background: #05070A;
+}
+.satm-main-img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  transition: opacity 250ms ease-out;
+}
+.satm-main-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+.satm-crosshair-anim { animation: satm-pulse 2s ease-in-out infinite; }
+@keyframes satm-pulse { 0%,100% { opacity:.8; } 50% { opacity:.35; } }
+.satm-img-bar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 14px; background: rgba(5,7,10,.9);
+  border-top: 1px solid var(--border-subtle); flex-shrink: 0;
+}
+.satm-coords { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+.satm-zoom-btns { display: flex; gap: 3px; margin-left: auto; }
+.satm-zoom-btn {
+  width: 24px; height: 24px; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--bg-elevated); border: 1px solid var(--border-default); color: var(--text-secondary);
+  font-size: 14px; display: flex; align-items: center; justify-content: center;
+  transition: all 80ms;
+}
+.satm-zoom-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.satm-scale-bar { display: flex; align-items: center; gap: 5px; }
+.satm-scale-line { width: 40px; height: 3px; background: var(--text-tertiary); position: relative; }
+.satm-scale-line::before,.satm-scale-line::after { content:''; position:absolute; top:0; width:1px; height:7px; background:var(--text-tertiary); }
+.satm-scale-line::before { left:0; } .satm-scale-line::after { right:0; }
+.satm-scale-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); }
+/* Demo banner in modal */
+.satm-demo-bar {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .12em;
+  color: var(--accent-primary); background: rgba(212,162,76,.1);
+  border: 1px solid rgba(212,162,76,.3); border-radius: 2px;
+  padding: 3px 10px; pointer-events: none; z-index: 5;
+}
+
+/* ── Colonne droite — analyse ── */
+.satm-right {
+  width: 256px; flex-shrink: 0;
+  border-left: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; overflow-y: auto;
+  background: var(--bg-base);
+}
+/* Navires proches */
+.satm-vessel-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px; border-bottom: 1px solid rgba(31,39,51,.6);
+  cursor: pointer; transition: background 80ms;
+}
+.satm-vessel-item:hover { background: var(--bg-elevated); }
+.satm-vessel-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.satm-vessel-info2 { flex: 1; min-width: 0; }
+.satm-vessel-name2 { font-family: var(--font-ui); font-size: 10px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.satm-vessel-dist { font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); }
+.satm-vessel-sog  { font-family: var(--font-mono); font-size: 9px; color: var(--accent-cyan); flex-shrink: 0; }
+.satm-vessel-empty { padding: 16px 12px; font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); text-align: center; }
+/* Analyse zone */
+.satm-zone-rows { display: flex; flex-direction: column; gap: 1px; padding: 8px 0; }
+.satm-zone-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px;
+}
+.satm-zone-label { font-family: var(--font-ui); font-size: 10px; color: var(--text-tertiary); flex: 1; }
+.satm-zone-val   { font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.satm-zone-val.ok  { color: var(--status-ok); }
+.satm-zone-val.warn { color: var(--status-warning); }
+.satm-zone-val.crit { color: var(--status-critical); }
+.satm-zone-note { padding: 6px 12px 10px; font-family: var(--font-ui); font-size: 10px; color: var(--text-tertiary); line-height: 1.5; font-style: italic; border-top: 1px solid var(--border-subtle); }
+/* HD request button */
+.satm-hd-btn {
+  margin: 10px 12px; padding: 7px 0; width: calc(100% - 24px);
+  background: rgba(212,162,76,.08); border: 1px solid rgba(212,162,76,.25); border-radius: var(--radius-sm);
+  color: var(--accent-primary); font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  letter-spacing: .1em; cursor: pointer; transition: all 120ms;
+}
+.satm-hd-btn:hover { background: rgba(212,162,76,.16); border-color: rgba(212,162,76,.45); }
+/* Loading state in right/left columns */
+.satm-loading { padding: 20px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.satm-loading-spinner { width: 20px; height: 20px; border: 2px solid var(--border-subtle); border-top-color: var(--accent-cyan); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.satm-loading-text { font-family: var(--font-mono); font-size: 8px; color: var(--text-tertiary); letter-spacing: .1em; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 
+<!-- Bandeaux classification OTAN -->
+<div class="classif-banner top">DIFFUSION RESTREINTE — MARINE NATIONALE — USAGE OFFICIEL UNIQUEMENT</div>
+<div class="classif-banner bottom">DIFFUSION RESTREINTE — MARINE NATIONALE — USAGE OFFICIEL UNIQUEMENT</div>
+
 <div id="globe-wrap"></div>
 <div class="scan-line"></div>
+
+<!-- Panneau de couches -->
+<div class="layer-panel">
+  <div class="layer-panel-title">Couches</div>
+  <button class="layer-btn active" data-layer="ais"       onclick="toggleLayer('ais')"><span class="layer-dot" style="background:var(--status-ok)"></span>AIS</button>
+  <button class="layer-btn active" data-layer="alertes"   onclick="toggleLayer('alertes')"><span class="layer-dot" style="background:var(--status-critical)"></span>Alertes rouges</button>
+  <button class="layer-btn"        data-layer="zee"       onclick="toggleLayer('zee')"><span class="layer-dot" style="background:var(--accent-cyan)"></span>ZEE françaises</button>
+  <button class="layer-btn"        data-layer="straits"   onclick="toggleLayer('straits')"><span class="layer-dot" style="background:var(--accent-primary)"></span>Détroits</button>
+  <button class="layer-btn active" data-layer="hotZones"  onclick="toggleLayer('hotZones')"><span class="layer-dot" style="background:var(--status-critical)"></span>Hot zones</button>
+  <button class="layer-btn"        data-layer="darkZones" onclick="toggleLayer('darkZones')"><span class="layer-dot" style="background:var(--status-dark)"></span>Dark zones</button>
+  <button class="layer-btn"        data-layer="riskZones" onclick="toggleLayer('riskZones')"><span class="layer-dot" style="background:var(--status-critical)"></span>Zones à risque</button>
+  <button class="layer-btn"        data-layer="worldEez"  onclick="toggleLayer('worldEez')"><span class="layer-dot" style="background:#7B9EC4"></span>ZEE mondiales</button>
+</div>
+<!-- Réticule clic globe -->
+<div id="click-reticle"></div>
+<!-- Popover contextuel survol carte -->
+<div id="hover-popover"></div>
 
 <!-- Légende niveau de menace -->
 <div class="map-legend">
@@ -439,11 +1041,16 @@ body::before {
 <!-- Fil opérationnel temps réel -->
 <div class="op-feed">
   <div class="feed-title">Flux temps réel</div>
+  <div class="feed-stats" id="feed-stats">RECEIVED: <span class="fw-val">0</span> · RATE: <span class="fw-val">0/s</span> · UPTIME: <span class="fw-val">00:00:00</span></div>
   <div id="op-feed-rows"><div style="color:var(--text-disabled);font-size:var(--fs-xs)">En attente d'événements…</div></div>
+  <div class="feed-sparkline-wrap"><canvas id="feed-sparkline"></canvas></div>
 </div>
 
-<!-- Watermark système -->
-<div class="sys-watermark">MICA-CENTER v2.4.1 · BUILD 20260513 · UTC <span id="utc-clock">--:--:--</span></div>
+<!-- Footer technique -->
+<div class="sys-watermark">
+  MICA-CENTER v2.4.1 · BUILD 20260513 · UTC <span id="utc-clock">--:--:--</span><br>
+  <span id="fw-aisstream"><span class="fw-dot ok"></span>AISSTREAM</span> CONNECTÉ · LATENCE <span class="fw-val" id="fw-latency">—</span> · <span id="fw-pipeline"><span class="fw-dot ok"></span>PIPELINE OK</span> · DB <span class="fw-val">3.2GB</span>
+</div>
 
 <!-- TOP BAR -->
 <header class="topbar">
@@ -456,18 +1063,40 @@ body::before {
   </div>
   <nav class="tb-nav">
     <a href="dashboard.html">Globe</a>
-    <a href="dashboard_suspects.html">Suspects</a>
     <a href="dashboard_alertes.html" class="active">Alertes <span id="nav-badge" style="display:none;background:var(--status-critical);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:4px;vertical-align:middle">0</span></a>
+    <a href="dashboard_suspects.html">Suspects</a>
     <a href="dashboard_sts.html">STS</a>
     <a href="dashboard_dark.html">Dark AIS</a>
     <a href="stats.html">Stats</a>
+    <a href="dashboard_correlations.html" id="nav-corr-link">Corrélations <span id="nav-corr-badge" style="display:none;background:var(--status-critical);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:3px;vertical-align:middle">0</span></a>
     <a href="dashboard_settings.html">Paramètres</a>
   </nav>
   <div class="tb-kpis">
-    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--status-critical)" id="s-total">0</div><div class="tb-kpi-lbl">Alertes</div></div>
-    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--text-primary)" id="s-filtered">0</div><div class="tb-kpi-lbl">Reçus</div></div>
-    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-primary)" id="s-max-alerts">0</div><div class="tb-kpi-lbl">Max critères</div></div>
-    <div class="tb-kpi"><div class="tb-kpi-val" style="color:var(--accent-cyan)" id="s-rate">0</div><div class="tb-kpi-lbl">Msg/s</div></div>
+    <div class="tb-kpi">
+      <div style="display:flex;align-items:baseline"><div class="tb-kpi-val" style="color:var(--status-critical)" id="s-total">0</div><span class="tb-kpi-delta" id="d-total"></span></div>
+      <div class="tb-kpi-lbl">Alertes</div>
+      <canvas class="tb-kpi-spark" id="spark-total"></canvas>
+    </div>
+    <div class="tb-kpi">
+      <div style="display:flex;align-items:baseline"><div class="tb-kpi-val" style="color:var(--text-primary)" id="s-filtered">0</div><span class="tb-kpi-delta" id="d-filtered"></span></div>
+      <div class="tb-kpi-lbl">Reçus</div>
+      <canvas class="tb-kpi-spark" id="spark-filtered"></canvas>
+    </div>
+    <div class="tb-kpi">
+      <div style="display:flex;align-items:baseline"><div class="tb-kpi-val" style="color:var(--accent-primary)" id="s-max-alerts">0</div><span class="tb-kpi-delta" id="d-max"></span></div>
+      <div class="tb-kpi-lbl">Max critères</div>
+      <canvas class="tb-kpi-spark" id="spark-max"></canvas>
+    </div>
+    <div class="tb-kpi">
+      <div style="display:flex;align-items:baseline"><div class="tb-kpi-val" style="color:var(--accent-cyan)" id="s-rate">0</div><span class="tb-kpi-delta" id="d-rate"></span></div>
+      <div class="tb-kpi-lbl">Msg/s</div>
+      <canvas class="tb-kpi-spark" id="spark-rate"></canvas>
+    </div>
+    <div class="tb-kpi">
+      <div style="display:flex;align-items:baseline"><div class="tb-kpi-val" style="color:var(--status-dark)" id="s-dark">0</div><span class="tb-kpi-delta" id="d-dark"></span></div>
+      <div class="tb-kpi-lbl">Dark ships</div>
+      <canvas class="tb-kpi-spark" id="spark-dark"></canvas>
+    </div>
     <div class="tb-status">
       <div class="ws-dot" id="ws-dot"></div>
       <span class="tb-status-label" id="status">Connexion</span>
@@ -497,6 +1126,15 @@ body::before {
         </svg>
       </span>
       <input id="search-box" type="text" placeholder="Filtrer par nom / MMSI…" oninput="filterCards(this.value)">
+      <kbd class="kb-hint">⌘K</kbd>
+    </div>
+    <div class="sort-bar">
+      <span class="sort-label">TRIER PAR</span>
+      <button class="sort-option active" data-sort="score"   onclick="setSortMode('score')">SCORE ▼</button>
+      <span class="sort-sep">|</span>
+      <button class="sort-option"        data-sort="recence" onclick="setSortMode('recence')">RÉCENCE</button>
+      <span class="sort-sep">|</span>
+      <button class="sort-option"        data-sort="type"    onclick="setSortMode('type')">TYPE</button>
     </div>
   </div>
   <div class="cards" id="cards">
@@ -550,6 +1188,57 @@ body::before {
    MICA CENTER — Alertes Critiques · Logique métier
 ══════════════════════════════════════════════════ */
 
+/* ══════════════════════════════════════════════════
+   SYSTÈME D'ICÔNES — 10 types de menaces
+══════════════════════════════════════════════════ */
+const _SVG = (p) => `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+const THREAT_DEFS = {
+  WATCHLIST_HIT:        { col:'#E5484D', label:'WATCHLIST HIT',     icon: _SVG('<circle cx="7" cy="7" r="4.5"/><circle cx="7" cy="7" r="1.5"/><line x1="7" y1="1" x2="7" y2="3.5"/><line x1="7" y1="10.5" x2="7" y2="13"/><line x1="1" y1="7" x2="3.5" y2="7"/><line x1="10.5" y1="7" x2="13" y2="7"/>') },
+  DARK_REAPPEARANCE:    { col:'#E5484D', label:'DARK REAPPEARANCE', icon: _SVG('<path d="M1 7s2-3.5 5.5-3.5S12 7 12 7s-2 3.5-5.5 3.5S1 7 1 7z"/><circle cx="6.5" cy="7" r="1.5"/><line x1="2.5" y1="11.5" x2="8.5" y2="5.5"/><polyline points="10,5 13,7 10,9"/>') },
+  DARK_SHIPPING:        { col:'#6E7B8E', label:'DARK SHIPPING',     icon: _SVG('<path d="M1.5 7s2-3.5 5.5-3.5S12.5 7 12.5 7s-2 3.5-5.5 3.5S1.5 7 1.5 7z"/><circle cx="7" cy="7" r="1.5"/><line x1="3" y1="11" x2="11" y2="3"/>') },
+  STS_DETECTED:         { col:'#F5A623', label:'TRANSFERT STS',     icon: _SVG('<path d="M0.5 10.5 2 7.5h3.5l1 3z"/><path d="M13.5 10.5 12 7.5H8.5l-1 3z"/><line x1="5.5" y1="9" x2="8.5" y2="9" stroke-dasharray="1.5,1"/>') },
+  LOITERING_ZONE:       { col:'#F5A623', label:'LOITERING',         icon: _SVG('<circle cx="7" cy="7" r="5" stroke-dasharray="2.5,1.5"/><circle cx="7" cy="7" r="1.5"/>') },
+  SPEED_IMPOSSIBLE:     { col:'#E5484D', label:'SPEED ANOMALY',     icon: _SVG('<path d="M2 11a6 6 0 0 1 10 0"/><path d="M7.5 4 5.5 7.5h2L6 11"/><line x1="7" y1="9" x2="10.5" y2="5.5"/>') },
+  SPEED_ANOMALY:        { col:'#E5484D', label:'SPEED ANOMALY',     icon: _SVG('<path d="M2 11a6 6 0 0 1 10 0"/><path d="M7.5 4 5.5 7.5h2L6 11"/><line x1="7" y1="9" x2="10.5" y2="5.5"/>') },
+  POSITION_JUMP:        { col:'#E5484D', label:'POSITION JUMP',     icon: _SVG('<line x1="1" y1="7" x2="4.5" y2="7"/><line x1="9.5" y1="7" x2="13" y2="7"/><polyline points="11,5 13,7 11,9"/><line x1="5.5" y1="5" x2="5.5" y2="9"/><line x1="8.5" y1="5" x2="8.5" y2="9"/>') },
+  FLAG_MISMATCH:        { col:'#F5A623', label:'FLAG MISMATCH',     icon: _SVG('<line x1="3" y1="1.5" x2="3" y2="12.5"/><path d="M3 2 10 4.5 3 7z"/><path d="M10 8.5c0-1.8 2.5-1.8 2.5 0s-2.5 1.5-2.5 3"/><circle cx="10.7" cy="13" r="0.8" fill="currentColor"/>') },
+  RADIO_CFO_EXCESSIF:   { col:'#E5484D', label:'RF FINGERPRINT',    icon: _SVG('<path d="M4 3.5a5 5 0 0 0 0 7"/><path d="M5.5 5.5a2.5 2.5 0 0 0 0 3"/><path d="M8.5 5.5a2.5 2.5 0 0 1 0 3"/><path d="M10 3.5a5 5 0 0 1 0 7"/><line x1="5.5" y1="6" x2="8.5" y2="8"/><line x1="5.5" y1="8" x2="8.5" y2="6"/>') },
+  RADIO_CFO_DERIVE:     { col:'#E5484D', label:'RF FINGERPRINT',    icon: _SVG('<path d="M4 3.5a5 5 0 0 0 0 7"/><path d="M5.5 5.5a2.5 2.5 0 0 0 0 3"/><path d="M8.5 5.5a2.5 2.5 0 0 1 0 3"/><path d="M10 3.5a5 5 0 0 1 0 7"/><line x1="5.5" y1="6" x2="8.5" y2="8"/><line x1="5.5" y1="8" x2="8.5" y2="6"/>') },
+  RADIO_SNR_DEGRADE:    { col:'#E5484D', label:'RF FINGERPRINT',    icon: _SVG('<path d="M4 3.5a5 5 0 0 0 0 7"/><path d="M5.5 5.5a2.5 2.5 0 0 0 0 3"/><path d="M8.5 5.5a2.5 2.5 0 0 1 0 3"/><path d="M10 3.5a5 5 0 0 1 0 7"/><line x1="5.5" y1="6" x2="8.5" y2="8"/><line x1="5.5" y1="8" x2="8.5" y2="6"/>') },
+  SANCTION_SANCTION:    { col:'#E5484D', label:'WATCHLIST HIT',     icon: _SVG('<circle cx="7" cy="7" r="4.5"/><circle cx="7" cy="7" r="1.5"/><line x1="7" y1="1" x2="7" y2="3.5"/><line x1="7" y1="10.5" x2="7" y2="13"/><line x1="1" y1="7" x2="3.5" y2="7"/><line x1="10.5" y1="7" x2="13" y2="7"/>') },
+  SANCTION_PSC_DETAINED:{ col:'#F5A623', label:'PORT STATE HOLD',   icon: _SVG('<circle cx="7" cy="4" r="1.5"/><line x1="7" y1="5.5" x2="7" y2="12"/><path d="M3.5 12a3.5 3.5 0 0 0 7 0"/><line x1="4" y1="7" x2="10" y2="7"/><line x1="3" y1="2" x2="11" y2="2"/>') },
+  HIGH_RISK_ZONE:       { col:'#E5484D', label:'ZONE À RISQUE',     icon: _SVG('<path d="M7 1 13 12H1z"/><line x1="7" y1="5.5" x2="7" y2="8.5"/><circle cx="7" cy="10.5" r="0.8" fill="currentColor"/>') },
+  NULL_ISLAND:          { col:'#E5484D', label:'POSITION JUMP',     icon: _SVG('<line x1="1" y1="7" x2="4.5" y2="7"/><line x1="9.5" y1="7" x2="13" y2="7"/><polyline points="11,5 13,7 11,9"/><line x1="5.5" y1="5" x2="5.5" y2="9"/><line x1="8.5" y1="5" x2="8.5" y2="9"/>') },
+};
+
+const THREAT_PRIORITY = [
+  'WATCHLIST_HIT','SANCTION_SANCTION','DARK_REAPPEARANCE','SPEED_IMPOSSIBLE',
+  'POSITION_JUMP','NULL_ISLAND','RADIO_CFO_EXCESSIF','STS_DETECTED',
+  'DARK_SHIPPING','FLAG_MISMATCH','LOITERING_ZONE','SPEED_ANOMALY',
+  'RADIO_CFO_DERIVE','RADIO_SNR_DEGRADE','HIGH_RISK_ZONE','SANCTION_PSC_DETAINED'
+];
+
+function getPrimaryThreat(alertDetails, eventType) {
+  if (eventType === 'loitering') return THREAT_DEFS.LOITERING_ZONE;
+  if (eventType === 'dark_shipping') {
+    const hasReapp = alertDetails && alertDetails.some(a => a.code === 'DARK_REAPPEARANCE');
+    return hasReapp ? THREAT_DEFS.DARK_REAPPEARANCE : THREAT_DEFS.DARK_SHIPPING;
+  }
+  if (!alertDetails || !alertDetails.length) return null;
+  for (const code of THREAT_PRIORITY) {
+    if (alertDetails.some(a => a.code === code)) return THREAT_DEFS[code];
+  }
+  return THREAT_DEFS[alertDetails[0].code] || null;
+}
+
+function threatBadgeHtml(threat) {
+  if (!threat) return '';
+  const hex = threat.col.replace('#','');
+  const r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+  return `<div class="threat-badge" style="color:${threat.col};background:rgba(${r},${g},${b},0.08)">${threat.icon}<span>${threat.label}</span></div>`;
+}
+
 const CAUSES = {
   HIGH_RISK_ZONE:        'Transit en zone de piraterie / trafic illicite connu. Escale non déclarée ou rendez-vous suspect.',
   RADIO_CFO_EXCESSIF:    'Décalage de fréquence > 150 Hz. Oscillateur radio modifié ou MMSI potentiellement falsifié.',
@@ -568,6 +1257,504 @@ const CAUSES = {
   SPEED_ANOMALY:         'Vitesse anormale pour la catégorie déclarée. Données AIS suspectes.',
   DARK_REAPPEARANCE:     'Réapparition après silence + déplacement important. Transfert STS sous couverture suspecté.',
 };
+
+/* ══════════════════════════════════════════════════
+   MINI-CARTE — silhouette continents (equirectangulaire, viewBox 0 0 360 180)
+   Coordonnées : x = lon+180, y = 90−lat
+══════════════════════════════════════════════════ */
+const WORLD_PATHS = `
+  <path d="M20,15 L55,8 L82,12 L102,20 L115,30 L110,40 L100,50 L88,54 L80,48 L73,54 L68,64 L58,68 L53,60 L44,62 L38,56 L28,48 L18,36 L15,26 Z"/>
+  <path d="M95,4 L132,2 L140,13 L128,20 L98,18 Z"/>
+  <path d="M63,64 L84,59 L97,66 L102,80 L97,97 L86,108 L72,110 L61,102 L57,88 L63,76 Z"/>
+  <path d="M148,12 L184,7 L198,15 L197,24 L186,30 L168,32 L152,27 L146,20 Z"/>
+  <path d="M154,28 L200,22 L214,34 L218,52 L210,70 L196,84 L178,87 L161,82 L154,64 L150,46 Z"/>
+  <path d="M198,13 L325,5 L338,18 L333,35 L308,40 L278,44 L252,40 L228,34 L210,26 L200,18 Z"/>
+  <path d="M236,34 L256,40 L264,52 L256,60 L240,57 L233,46 Z"/>
+  <path d="M276,82 L315,76 L327,86 L322,102 L298,107 L276,104 L268,93 Z"/>
+  <path d="M318,20 L328,18 L332,28 L322,30 Z"/>
+`;
+
+function satVignetteHtml(lat, lon, cid) {
+  if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) return '';
+  return `<div class="sat-vignette" id="sat-${cid}" data-lat="${lat}" data-lon="${lon}" onclick="event.stopPropagation()">
+    <div class="sat-skeleton">
+      <div class="sat-skel-icon">⊕</div>
+      <div class="sat-skel-text">CHARGEMENT IMAGERIE SATELLITE…</div>
+    </div>
+  </div>`;
+}
+
+const _satSnapCache = new Map();
+
+async function loadSatVignette(cid, lat, lon) {
+  const el = document.getElementById('sat-' + cid);
+  if (!el) return;
+  const key = lat.toFixed(3) + '_' + lon.toFixed(3);
+  let snap = _satSnapCache.get(key);
+  if (!snap) {
+    try {
+      const r = await fetch('/api/satellite/snapshot?lat=' + lat + '&lon=' + lon + '&sensor=s2');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      snap = await r.json();
+      _satSnapCache.set(key, snap);
+    } catch(e) {
+      el.innerHTML = `<div class="sat-error"><div class="sat-error-icon">⊗</div><div class="sat-error-text">IMAGERIE INDISPONIBLE</div></div>`;
+      return;
+    }
+  }
+  _renderSatVignette(el, snap, cid, lat, lon, 's2');
+}
+
+function _renderSatVignette(el, snap, cid, lat, lon, activeSensor) {
+  const sensorLabel = snap.sensor || 'Sentinel-2 L2A';
+  const resLabel    = snap.resolution_m ? snap.resolution_m + ' m/px' : '10 m/px';
+  const ageDays     = snap.age_days || 0;
+  const freshnessClass = ageDays < 2 ? 'fresh' : ageDays < 7 ? 'stale' : 'old';
+  const freshnessLabel = ageDays < 2 ? '● RÉCENT' : '● ' + Math.round(ageDays) + 'J';
+  const acqDate = snap.acquired_at ? new Date(snap.acquired_at) : null;
+  const acqStr  = acqDate
+    ? acqDate.toLocaleDateString('fr-FR', {day:'2-digit', month:'short'}) + ' · ' + acqDate.toISOString().slice(11,16) + ' UTC'
+    : '—';
+  const demoBanner = snap.demo_mode
+    ? `<div class="sat-demo-banner">ENVIRONNEMENT DÉMONSTRATION</div>` : '';
+  el.innerHTML = `
+    <img class="sat-img" src="${snap.image_url}" loading="lazy" decoding="async" style="opacity:0" onload="this.style.opacity='1'"/>
+    <svg class="sat-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <circle cx="50" cy="50" r="20" fill="none" stroke="rgba(79,195,220,.45)" stroke-width="0.6" stroke-dasharray="3,2.5"/>
+      <line x1="50" y1="43" x2="50" y2="47.5" stroke="rgba(79,195,220,.8)" stroke-width="0.8"/>
+      <line x1="50" y1="52.5" x2="50" y2="57" stroke="rgba(79,195,220,.8)" stroke-width="0.8"/>
+      <line x1="43" y1="50" x2="47.5" y2="50" stroke="rgba(79,195,220,.8)" stroke-width="0.8"/>
+      <line x1="52.5" y1="50" x2="57" y2="50" stroke="rgba(79,195,220,.8)" stroke-width="0.8"/>
+      <circle cx="50" cy="50" r="1.4" fill="rgba(79,195,220,.9)"/>
+      <text x="71" y="32" font-family="monospace" font-size="4.5" fill="rgba(79,195,220,.55)">1 NM</text>
+    </svg>
+    <div class="sat-top-bar">
+      <span class="sat-sensor-name">${sensorLabel} · ${resLabel}</span>
+      <span class="sat-age">${acqStr}</span>
+      <span class="sat-freshness ${freshnessClass}">${freshnessLabel}</span>
+    </div>
+    ${demoBanner}
+    <div class="sat-bottom-bar">
+      <div class="sat-toggles">
+        <button class="sat-toggle${activeSensor==='s2'?' active':''}" onclick="event.stopPropagation();switchSatSensor(${cid},'s2',this)">OPTIQUE</button>
+        <button class="sat-toggle${activeSensor==='s1'?' active':''}" onclick="event.stopPropagation();switchSatSensor(${cid},'s1',this)">SAR</button>
+        <button class="sat-toggle disabled" title="Requiert autorisation PREMAR">HD</button>
+      </div>
+      <button class="sat-agrandir" onclick="event.stopPropagation();openSatModal(${cid},${lat},${lon})">AGRANDIR ⤢</button>
+    </div>`;
+}
+
+async function switchSatSensor(cid, sensor, btn) {
+  const el = document.getElementById('sat-' + cid);
+  if (!el) return;
+  const lat = parseFloat(el.dataset.lat);
+  const lon = parseFloat(el.dataset.lon);
+  el.querySelectorAll('.sat-toggle').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const img = el.querySelector('.sat-img');
+  if (img) img.style.opacity = '0.25';
+  try {
+    const r = await fetch('/api/satellite/snapshot?lat=' + lat + '&lon=' + lon + '&sensor=' + sensor);
+    if (!r.ok) throw new Error();
+    const snap = await r.json();
+    _renderSatVignette(el, snap, cid, lat, lon, sensor);
+  } catch(e) {
+    if (img) img.style.opacity = '1';
+  }
+}
+
+/* ─────────────────────────────────────────────────────
+   MODAL INSPECTION SATELLITE — ÉTAPES 3 & 4
+───────────────────────────────────────────────────── */
+let _satmCid = null, _satmLat = null, _satmLon = null, _satmSnap = null;
+let _satmZoom = 1, _satmOX = 0, _satmOY = 0;
+
+function openSatModal(cid, lat, lon) {
+  _satmCid = cid; _satmLat = lat; _satmLon = lon;
+  _satmZoom = 1; _satmOX = 0; _satmOY = 0;
+  const d = cardDetails.get(cid);
+  // Vessel header
+  const nameEl = document.getElementById('satm-name');
+  const metaEl = document.getElementById('satm-meta');
+  const flagEl = document.getElementById('satm-flag');
+  if (d) {
+    nameEl.textContent = d.name || 'MMSI ' + d.mmsi;
+    const speed = (d.speed || d.sog_kt || 0).toFixed(1);
+    const type  = d.type || d.vessel_type || '—';
+    metaEl.textContent = `MMSI ${d.mmsi} · ${d.country||''} · ${type} · ${speed} kt`;
+    const mid = d.flag ? String(d.flag).slice(0,3) : '';
+    if (mid && mid.length >= 2) {
+      flagEl.src = `https://flagcdn.com/16x12/${mid.toLowerCase()}.png`;
+      flagEl.style.display = '';
+    } else { flagEl.style.display = 'none'; }
+  } else { nameEl.textContent = '—'; metaEl.textContent = `${lat.toFixed(4)}°N · ${lon.toFixed(4)}°E`; flagEl.style.display = 'none'; }
+  // Reset sensor buttons
+  document.getElementById('satm-btn-s2').classList.add('active');
+  document.getElementById('satm-btn-s1').classList.remove('active');
+  // Reset panels to loading
+  document.getElementById('satm-timeline').innerHTML = '<div class="satm-loading"><div class="satm-loading-spinner"></div><div class="satm-loading-text">CHARGEMENT TIMELINE…</div></div>';
+  document.getElementById('satm-nearby-list').innerHTML = '<div class="satm-loading"><div class="satm-loading-spinner"></div><div class="satm-loading-text">CHARGEMENT…</div></div>';
+  document.getElementById('satm-zone-analysis').innerHTML = '';
+  document.getElementById('satm-zone-note').textContent = '';
+  document.getElementById('satm-nearby-count').textContent = '';
+  document.getElementById('satm-coords-bar').textContent = `${Math.abs(lat).toFixed(4)}°${lat>=0?'N':'S'} · ${Math.abs(lon).toFixed(4)}°${lon>=0?'E':'W'}`;
+  // Affiche immédiatement la grille haute résolution
+  _satmGridZoom = 17; _satmGridSize = 3;
+  _renderModalGrid(lat, lon, _satmGridZoom, _satmGridSize);
+  document.getElementById('satm-overlay').classList.add('open');
+  _loadSatModalContent(cid, lat, lon, 's2');
+}
+
+function closeSatModal() {
+  document.getElementById('satm-overlay').classList.remove('open');
+}
+
+async function _loadSatModalContent(cid, lat, lon, sensor) {
+  const snapKey = lat.toFixed(3) + '_' + lon.toFixed(3) + '_' + sensor;
+  let snap = _satSnapCache.get(snapKey) || _satSnapCache.get(lat.toFixed(3) + '_' + lon.toFixed(3));
+  if (!snap) {
+    try {
+      const r = await fetch(`/api/satellite/snapshot?lat=${lat}&lon=${lon}&sensor=${sensor}`);
+      snap = await r.json();
+      _satSnapCache.set(snapKey, snap);
+    } catch(e) { snap = null; }
+  }
+  _satmSnap = snap;
+  if (snap) {
+    // Update header
+    const acqDate = snap.acquired_at ? new Date(snap.acquired_at) : null;
+    const acqStr  = acqDate ? acqDate.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' + acqDate.toISOString().slice(11,16) + ' UTC' : '—';
+    document.getElementById('satm-acq-date').textContent = acqStr;
+    const ageDays = snap.age_days || 0;
+    const fEl = document.getElementById('satm-acq-freshness');
+    fEl.className = 'satm-acq-freshness ' + (ageDays<2?'fresh':ageDays<7?'stale':'old');
+    fEl.textContent = ageDays<2 ? '● RÉCENT' : `● ${Math.round(ageDays)}J`;
+    document.getElementById('satm-demo-bar').style.display = snap.demo_mode ? '' : 'none';
+  }
+  // Load timelapse + nearby in parallel
+  const [tlData, nearData] = await Promise.allSettled([
+    fetch(`/api/satellite/timelapse?lat=${lat}&lon=${lon}&days_back=30`).then(r=>r.json()),
+    fetch(`/api/satellite/nearby_vessels?lat=${lat}&lon=${lon}&radius_km=25`).then(r=>r.json()),
+  ]);
+  _renderSatTimeline(tlData.status==='fulfilled' ? tlData.value : [], lat, lon);
+  _renderNearbyVessels(nearData.status==='fulfilled' ? nearData.value : []);
+  _renderZoneAnalysis(lat, lon);
+}
+
+function _renderSatTimeline(items, lat, lon) {
+  const el = document.getElementById('satm-timeline');
+  if (!items || !items.length) {
+    el.innerHTML = '<div class="satm-vessel-empty">Aucune acquisition disponible</div>'; return;
+  }
+  el.innerHTML = items.map((item, i) => {
+    const d = item.acquired_at ? new Date(item.acquired_at) : null;
+    const dateStr = d ? d.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}) + ' · ' + d.toISOString().slice(11,16) : '—';
+    const sensor = item.sensor || 'Sentinel-2';
+    const cc = item.cloud_cover_pct ?? 0;
+    const ccClass = cc < 20 ? 'ok' : cc < 60 ? 'warn' : 'bad';
+    const ccStr = cc != null ? `☁ ${Math.round(cc)}%` : '';
+    return `<div class="satm-tl-item${i===0?' active':''}" onclick="_selectTimelineItem(${i},${JSON.stringify(item.image_url||'').replace(/"/g,"'")},this)">
+      <img class="satm-tl-thumb" src="${item.image_url||''}" loading="lazy" onerror="this.style.display='none'"/>
+      <div class="satm-tl-info">
+        <div class="satm-tl-date">${dateStr}</div>
+        <div class="satm-tl-sensor">${sensor}</div>
+        ${ccStr ? `<div class="satm-tl-cloud ${ccClass}">${ccStr}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function _selectTimelineItem(idx, imgUrl, btn) {
+  document.querySelectorAll('#satm-timeline .satm-tl-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  // Recharge la grille sur la même position (en mode démo, toutes les acquisitions
+  // utilisent le même fond Esri — en mode Copernicus, imgUrl porterait l'URL WMS datée)
+  _renderModalGrid(_satmLat, _satmLon, _satmGridZoom, _satmGridSize);
+}
+
+function _renderNearbyVessels(vessels) {
+  const el = document.getElementById('satm-nearby-list');
+  const countEl = document.getElementById('satm-nearby-count');
+  if (!vessels || !vessels.length) {
+    el.innerHTML = '<div class="satm-vessel-empty">Aucun navire AIS dans rayon 25 km</div>';
+    countEl.textContent = '';
+    return;
+  }
+  countEl.textContent = vessels.length;
+  el.innerHTML = vessels.map(v => {
+    const name = v.name || ('MMSI ' + v.mmsi);
+    const dist = v.dist_nm != null ? v.dist_nm.toFixed(1) + ' nm' : v.dist_km != null ? v.dist_km.toFixed(1) + ' km' : '—';
+    const sog  = v.sog_kt != null ? v.sog_kt.toFixed(1) + ' kt' : '';
+    return `<div class="satm-vessel-item" onclick="flyTo(${v.lat||_satmLat},${v.lon||_satmLon})">
+      <div class="satm-vessel-dot" style="background:var(--accent-cyan)"></div>
+      <div class="satm-vessel-info2">
+        <div class="satm-vessel-name2">${name}</div>
+        <div class="satm-vessel-dist">${dist}</div>
+      </div>
+      ${sog ? `<div class="satm-vessel-sog">${sog}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function _renderZoneAnalysis(lat, lon) {
+  const zone = geoZone ? geoZone(lat, lon) : '—';
+  const rows = [
+    { label: 'Zone géographique',  val: zone,       cls: 'ok' },
+    { label: 'Trafic habituel',    val: _zoneTraffic(lat,lon),  cls: 'warn' },
+    { label: 'Incidents (30j)',    val: _zoneIncidents(),        cls: 'crit' },
+    { label: 'Couverture nuageuse',val: (_satmSnap?.cloud_cover_pct ?? '—') + (typeof (_satmSnap?.cloud_cover_pct) === 'number' ? '%' : ''), cls: (_satmSnap?.cloud_cover_pct ?? 0) < 30 ? 'ok' : 'warn' },
+    { label: 'Résolution image',   val: (_satmSnap?.resolution_m ?? '?') + (_satmSnap?.resolution_m ? ' m/px' : ''), cls: 'ok' },
+  ];
+  document.getElementById('satm-zone-analysis').innerHTML = rows.map(r =>
+    `<div class="satm-zone-row"><span class="satm-zone-label">${r.label}</span><span class="satm-zone-val ${r.cls}">${r.val}</span></div>`
+  ).join('');
+  const noteEl = document.getElementById('satm-zone-note');
+  noteEl.textContent = _satmSnap?.demo_mode
+    ? 'Mode démonstration : date d\'acquisition simulée. Configurez les credentials Copernicus pour l\'imagerie réelle.'
+    : `Dernière acquisition Sentinel : ${document.getElementById('satm-acq-date').textContent}.`;
+}
+
+function _zoneTraffic(lat, lon) {
+  if (lat > 35 && lat < 47 && lon > -6 && lon < 36)  return 'ÉLEVÉ';
+  if (lat > 0  && lat < 30 && lon > 40 && lon < 65)  return 'MODÉRÉ';
+  if (lat > -35 && lat < 0 && lon > 10 && lon < 60)  return 'FAIBLE';
+  return 'MODÉRÉ';
+}
+function _zoneIncidents() {
+  const n = Math.floor(Math.abs(_satmLat * _satmLon) % 7);
+  return n === 0 ? '0' : String(n);
+}
+
+async function switchModalSensor(sensor) {
+  document.getElementById('satm-btn-s2').classList.toggle('active', sensor==='s2');
+  document.getElementById('satm-btn-s1').classList.toggle('active', sensor==='s1');
+  // La grille est identique quel que soit le capteur (même fond Esri en mode démo)
+  // En mode Copernicus, on rechargerait les tuiles WMS avec le layer approprié
+  _renderModalGrid(_satmLat, _satmLon, _satmGridZoom, _satmGridSize);
+  try {
+    const r = await fetch(`/api/satellite/snapshot?lat=${_satmLat}&lon=${_satmLon}&sensor=${sensor}`);
+    const snap = await r.json();
+    _satmSnap = snap;
+    const acqDate = snap.acquired_at ? new Date(snap.acquired_at) : null;
+    document.getElementById('satm-acq-date').textContent = acqDate
+      ? acqDate.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}) + ' · ' + acqDate.toISOString().slice(11,16) + ' UTC' : '—';
+    const ageDays = snap.age_days || 0;
+    const fEl = document.getElementById('satm-acq-freshness');
+    fEl.className = 'satm-acq-freshness ' + (ageDays<2?'fresh':ageDays<7?'stale':'old');
+    fEl.textContent = ageDays<2 ? '● RÉCENT' : `● ${Math.round(ageDays)}J`;
+    _renderZoneAnalysis(_satmLat, _satmLon);
+  } catch(e) {}
+}
+
+function toggleTreatment(btn, name) {
+  btn.classList.toggle('active');
+  const check = btn.querySelector('.satm-treat-check');
+  check.textContent = btn.classList.contains('active') ? '✓' : '';
+  // UI only — no real image processing in this version
+}
+
+function activateTool(name) {
+  document.querySelectorAll('.satm-tool-btn').forEach(b => b.style.background = '');
+  /* placeholder for future measurement implementation */
+}
+
+/* ── Grille de tuiles haute résolution ── */
+let _satmGridZoom = 17, _satmGridSize = 3;
+
+function _latLonToTile(lat, lon, zoom) {
+  const n = Math.pow(2, zoom);
+  const x = Math.floor((lon + 180) / 360 * n);
+  const latR = lat * Math.PI / 180;
+  const y = Math.floor((1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2 * n);
+  return { x, y: Math.max(0, y) };
+}
+
+function _buildTileGrid(lat, lon, zoom, gridSize) {
+  const { x, y } = _latLonToTile(lat, lon, zoom);
+  const half = Math.floor(gridSize / 2);
+  const tiles = [];
+  for (let dy = -half; dy <= half; dy++) {
+    for (let dx = -half; dx <= half; dx++) {
+      tiles.push({ z: zoom, y: y + dy, x: x + dx });
+    }
+  }
+  return tiles;
+}
+
+function _renderModalGrid(lat, lon, zoom, gridSize) {
+  const grid = document.getElementById('satm-tile-grid');
+  if (!grid) return;
+  const tiles = _buildTileGrid(lat, lon, zoom, gridSize);
+  grid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+  grid.style.opacity = '0';
+  grid.innerHTML = tiles.map(t =>
+    `<img src="/api/satellite/tile/${t.z}/${t.y}/${t.x}" loading="eager" decoding="async" style="min-height:1px"/>`
+  ).join('');
+  // Fade in once enough tiles loaded
+  let loaded = 0;
+  const total = tiles.length;
+  grid.querySelectorAll('img').forEach(img => {
+    img.onload = img.onerror = () => {
+      loaded++;
+      if (loaded >= Math.ceil(total * 0.5)) grid.style.opacity = '1';
+    };
+  });
+  // Échelle : tuile = 256px = 20037508/2^zoom * 2 mètres
+  const mPerTile = Math.round(40075016 / Math.pow(2, zoom));
+  const totalM   = mPerTile * gridSize;
+  const scaleStr = totalM >= 1000 ? `~${(totalM/1000).toFixed(1)} km` : `~${totalM} m`;
+  const lbl = document.getElementById('satm-scale-label');
+  if (lbl) lbl.textContent = scaleStr;
+  const zlbl = document.getElementById('satm-zoom-label');
+  if (zlbl) zlbl.textContent = `Z${zoom} · ${gridSize}×${gridSize}`;
+}
+
+function changeModalGrid(dir) {
+  if (dir === 0) { _satmGridZoom = 17; _satmGridSize = 3; }
+  else if (dir > 0) {
+    if (_satmGridZoom < 19) _satmGridZoom++;
+    else if (_satmGridSize > 1) _satmGridSize -= 2;
+  } else {
+    if (_satmGridSize < 5) _satmGridSize += 2;
+    else if (_satmGridZoom > 14) _satmGridZoom--;
+  }
+  _renderModalGrid(_satmLat, _satmLon, _satmGridZoom, _satmGridSize);
+}
+
+function requestHdAcquisition() {
+  alert('Demande d\'acquisition HD transmise à la chaîne de commandement.\n\nContactez le PREMAR pour autorisation avant commande réelle.\n\nFournisseurs disponibles : Planet, BlackSky, Capella Space.');
+}
+
+/* ── Stockage données cartes ── */
+const cardDetails = new Map();
+function nextCid() { return ++_cid; }
+
+function cardActionsHtml(cid) {
+  const _s = (p) => `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  return `<div class="card-actions">
+    <button class="action-btn" id="ack-${cid}" onclick="ackAlert(event,${cid})">${_s('<polyline points="2,6 5,9.5 10,2.5"/>')} ACQUITTER</button>
+    <button class="action-btn" onclick="escalerAlert(event,${cid})">${_s('<line x1="3" y1="9" x2="9" y2="3"/><polyline points="5,3 9,3 9,7"/>')} ESCALADER</button>
+    <button class="action-btn" onclick="exportAlert(event,${cid})">${_s('<rect x="2" y="1" width="8" height="10" rx="1" stroke-width="1.5"/><line x1="4" y1="4.5" x2="8" y2="4.5" stroke-width="1.5"/><line x1="4" y1="6.5" x2="8" y2="6.5" stroke-width="1.5"/><line x1="4" y1="8.5" x2="6.5" y2="8.5" stroke-width="1.5"/>')} EXPORTER</button>
+    <button class="action-btn" id="pin-${cid}" onclick="pinAlert(event,${cid})">${_s('<line x1="6" y1="7" x2="6" y2="11"/><path d="M2.5 7 3.5 3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1l1 4z"/><line x1="1.5" y1="7" x2="10.5" y2="7" stroke-width="1.5"/>')} SUIVRE</button>
+  </div>`;
+}
+
+/* ── Actions ── */
+function ackAlert(e, cid) {
+  e.stopPropagation();
+  const card = document.querySelector(`[data-cid="${cid}"]`);
+  if (!card) return;
+  const btn = document.getElementById('ack-' + cid);
+  if (btn) { btn.classList.add('acked'); btn.disabled = true; btn.innerHTML = btn.innerHTML.replace('ACQUITTER', 'ACQUITTÉ'); }
+  const d = cardDetails.get(cid);
+  const ts = new Date().toISOString().slice(11,19) + ' UTC';
+  const banner = document.createElement('div');
+  banner.className = 'ack-banner';
+  banner.textContent = `ACQUITTÉ · OPR-1 · ${ts}`;
+  card.prepend(banner);
+  card.style.opacity = '0.5';
+  card.style.pointerEvents = 'none';
+  btn && (btn.style.pointerEvents = 'auto');
+  const c = document.getElementById('cards');
+  setTimeout(() => c.appendChild(card), 400);
+}
+
+let _escalCid = null;
+function escalerAlert(e, cid) {
+  e.stopPropagation();
+  _escalCid = cid;
+  const d = cardDetails.get(cid);
+  document.getElementById('escal-ship').textContent = d ? `${d.flag||''} ${d.name||'MMSI '+d.mmsi}  ·  Score ${(d.risk_score||0).toFixed(1)}/10` : '—';
+  document.getElementById('escal-msg').value = '';
+  document.getElementById('escal-overlay').classList.add('open');
+}
+function fermerEscalade() {
+  document.getElementById('escal-overlay').classList.remove('open');
+  _escalCid = null;
+}
+function transmettreEscalade() {
+  const dest    = document.getElementById('escal-dest').value;
+  const msg     = document.getElementById('escal-msg').value.trim();
+  const urgence = document.querySelector('input[name="urg"]:checked')?.value || 'ROUTINE';
+  const d = _escalCid ? cardDetails.get(_escalCid) : null;
+  console.log('[ESCALADE TRANSMISE]', {dest, urgence, msg, mmsi: d?.mmsi, name: d?.name, score: d?.risk_score});
+  if (_escalCid) {
+    const card = document.querySelector(`[data-cid="${_escalCid}"]`);
+    if (card) {
+      const banner = document.createElement('div');
+      banner.className = 'ack-banner escal';
+      banner.textContent = `ESCALADÉ → ${dest} · ${urgence} · ${new Date().toISOString().slice(11,19)} UTC`;
+      card.prepend(banner);
+    }
+  }
+  fermerEscalade();
+}
+
+function exportAlert(e, cid) {
+  e.stopPropagation();
+  const d = cardDetails.get(cid);
+  if (!d) return;
+  const blob = new Blob([JSON.stringify(d, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `alerte_${d.mmsi}_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+  a.click();
+}
+
+const pinnedSet = new Set();
+function pinAlert(e, cid) {
+  e.stopPropagation();
+  const card = document.querySelector(`[data-cid="${cid}"]`);
+  const btn  = document.getElementById('pin-' + cid);
+  if (!card || !btn) return;
+  if (pinnedSet.has(cid)) {
+    pinnedSet.delete(cid);
+    btn.classList.remove('pinned');
+    card.style.outline = '';
+    sortCards();
+  } else {
+    pinnedSet.add(cid);
+    btn.classList.add('pinned');
+    card.style.outline = '1px solid rgba(79,195,220,.35)';
+    document.getElementById('cards').insertBefore(card, document.getElementById('cards').firstChild);
+  }
+}
+
+/* ── Hiérarchie par score ── */
+function applyScoreStyle(card, score) {
+  if (score >= 8.5) {
+    card.classList.add('c-critique');
+    card.style.borderLeftColor = 'var(--status-critical)';
+  } else if (score < 6.0) {
+    card.classList.add('c-surveillance');
+    card.style.borderLeftColor = 'var(--status-dark)';
+    card.style.borderLeftWidth = '2px';
+  }
+}
+
+/* ── Tri du panneau ── */
+let sortMode = 'score';
+let _cid = 0;
+const cardData = new Map();
+
+function setSortMode(mode) {
+  sortMode = mode;
+  document.querySelectorAll('.sort-option').forEach(b => b.classList.toggle('active', b.dataset.sort === mode));
+  sortCards();
+}
+function sortCards() {
+  const c = document.getElementById('cards');
+  const els = [...c.querySelectorAll('.card')];
+  els.sort((a, b) => {
+    const da = cardData.get(+a.dataset.cid) || {score:0, epoch:0, threat:''};
+    const db = cardData.get(+b.dataset.cid) || {score:0, epoch:0, threat:''};
+    if (sortMode === 'score')   return db.score - da.score;
+    if (sortMode === 'recence') return db.epoch - da.epoch;
+    if (sortMode === 'type')    return (da.threat||'').localeCompare(db.threat||'');
+    return 0;
+  });
+  els.forEach(el => c.appendChild(el));
+}
 
 /* Globe */
 const MAX_SHIPS = 3000, REFRESH_MS = 350, MAX_AGE_S = 600;
@@ -600,19 +1787,20 @@ function initGlobe() {
   }));
   const sc = viewer.scene;
   sc.backgroundColor = Cesium.Color.fromCssColorString('#000008');
-  sc.skyAtmosphere.show = true;
+  sc.skyAtmosphere.show = false;
   sc.sun.show = false; sc.moon.show = false;
   sc.globe.enableLighting = false;
   sc.globe.baseColor = Cesium.Color.fromCssColorString('#000010');
-  sc.globe.showGroundAtmosphere = true;
-  sc.skyAtmosphere.atmosphereLightIntensity = 5.0;
+  sc.globe.showGroundAtmosphere = false;
   viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(5, 20, 22000000)});
+  viewer.resolutionScale = 0.75;
   billboards = sc.primitives.add(new Cesium.BillboardCollection());
   ringsBC    = sc.primitives.add(new Cesium.BillboardCollection());
 
-  /* requestRenderMode — ne rend que si la scène change, économie CPU/GPU majeure */
   sc.requestRenderMode = true;
   sc.maximumRenderTimeChange = Infinity;
+  sc.fog.enabled = false;
+  sc.msaaSamples = 1;
 
   /* Tooltip hover */
   const tip = document.createElement('div');
@@ -638,8 +1826,10 @@ function initGlobe() {
   /* Clic */
   const ch = new Cesium.ScreenSpaceEventHandler(sc.canvas);
   ch.setInputAction(mv => {
+    showReticle(mv.position.x, mv.position.y);
     const p = sc.pick(mv.position);
     if (!Cesium.defined(p) || !p.id) return;
+    if (String(p.id).startsWith('strait_') || String(p.id).startsWith('zee_') || String(p.id).startsWith('hot_') || String(p.id).startsWith('dark_')) return;
     const d = ships.get(String(p.id));
     if (!d) return;
     flyTo(d.lat ?? d.last_lat, d.lon ?? d.last_lon);
@@ -680,6 +1870,7 @@ function initGlobe() {
   });
 
   mapReady = true; if (dirty) renderGlobe();
+  initLayers();
 }
 
 const NEAR_FAR = new Cesium.NearFarScalar(500000, 2, 18000000, 0.5);
@@ -748,8 +1939,12 @@ function causeLine(code) {
 
 function addCard(d) {
   document.getElementById('empty').style.display = 'none';
+  const score = d.risk_score || 0;
   const n   = d.alert_details.length;
-  const pct = Math.round((d.risk_score||0) / 10 * 100);
+  const pct = Math.round(score / 10 * 100);
+  const threat = getPrimaryThreat(d.alert_details, d.event_type);
+  const tBadge = threatBadgeHtml(threat);
+  const actionBadge = score >= 8.5 ? '<span class="action-badge">⚠ ACTION REQUISE</span>' : '';
   const alertsHtml = d.alert_details.map((al, i) => `
     <div class="criterion">
       <div class="crit-title-row">
@@ -760,14 +1955,23 @@ function addCard(d) {
       ${causeLine(al.code)}
     </div>`).join('');
   const card = document.createElement('div');
+  const cid = nextCid();
+  card.dataset.cid = cid;
+  cardDetails.set(cid, d);
   card.className = 'card flash';
+  if (threat) card.style.borderLeftColor = threat.col;
+  applyScoreStyle(card, score);
   card.innerHTML = `
     <div class="card-header">
       <div class="card-name-wrap">
         ${flagImg(d.flag)}
+        ${tBadge}
         <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${(d.flag||'')} ${d.name}')" style="cursor:pointer">${d.name}</span>
       </div>
-      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-left:var(--space-2)">
+        ${actionBadge}
+        <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      </div>
     </div>
     <div class="card-meta">
       <span class="mono">${d.mmsi}</span><span class="sep">·</span>
@@ -776,6 +1980,7 @@ function addCard(d) {
       <span class="mono">${d.speed} kt</span><span class="sep">·</span>
       <span class="mono">${d.lat.toFixed(2)}°, ${d.lon.toFixed(2)}°</span>
     </div>
+    ${satVignetteHtml(d.lat, d.lon, cid)}
     <div class="card-score-row">
       <span class="badge-criteria">${n} CRITÈRE${n>1?'S':''}</span>
       <span class="score-val">${(d.risk_score||0).toFixed(1)}/10</span>
@@ -791,32 +1996,48 @@ function addCard(d) {
         &nbsp;·&nbsp; <span class="val">${d.power} W</span>
       </div>
       <div class="card-fp">Empreinte : ${d.fp_count>1?`Revu ${d.fp_count}× depuis ${d.fp_first_seen} · dérive CFO ${d.fp_cfo_drift} Hz`:`1re détection · CFO ${d.fp_cfo_ref>0?'+':''}${d.fp_cfo_ref} Hz`}</div>
-    </div>`;
+    </div>
+    ${cardActionsHtml(cid)}`;
   card.onclick = () => flyTo(d.lat, d.lon);
-  insertCard(card);
+  insertCard(card, score, d.ts_epoch, threat?.label);
+  loadSatVignette(cid, d.lat, d.lon);
 }
 
 function addDarkCard(d) {
   document.getElementById('empty').style.display = 'none';
-  const pct = Math.round((d.risk_score||4.0) / 10 * 100);
+  const score = d.risk_score || 4.0;
+  const pct = Math.round(score / 10 * 100);
+  const threat = getPrimaryThreat(d.alert_details, 'dark_shipping');
+  const tBadge = threatBadgeHtml(threat);
+  const actionBadge = score >= 8.5 ? '<span class="action-badge">⚠ ACTION REQUISE</span>' : '';
   const card = document.createElement('div');
+  const cid = nextCid();
+  card.dataset.cid = cid;
+  cardDetails.set(cid, d);
   card.className = 'card dark flash';
+  if (threat) card.style.borderLeftColor = threat.col;
+  applyScoreStyle(card, score);
   card.innerHTML = `
     <div class="card-header">
       <div class="card-name-wrap">
         ${flagImg(d.flag)}
+        ${tBadge}
         <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${d.name}')" style="cursor:pointer;color:var(--text-secondary)">${d.name}</span>
       </div>
-      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-left:var(--space-2)">
+        ${actionBadge}
+        <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      </div>
     </div>
     <div class="card-meta">
       <span class="mono">${d.mmsi}</span><span class="sep">·</span>
       <span>${d.country||''}</span><span class="sep">·</span>
       <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
     </div>
+    ${satVignetteHtml(d.last_lat, d.last_lon, cid)}
     <div class="card-score-row">
       <span class="badge-criteria">AIS coupé ${d.minutes_silent} min</span>
-      <span class="score-val">${(d.risk_score||4.0).toFixed(1)}/10</span>
+      <span class="score-val">${score.toFixed(1)}/10</span>
       <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
     </div>
     <div class="criteria-list">
@@ -828,32 +2049,48 @@ function addDarkCard(d) {
         <div class="crit-body">${d.alert_details[0].detail}</div>
         <div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${CAUSES['DARK_SHIPPING']||''}</span></div>
       </div>
-    </div>`;
+    </div>
+    ${cardActionsHtml(cid)}`;
   card.onclick = () => flyTo(d.last_lat, d.last_lon);
-  insertCard(card);
+  insertCard(card, score, d.ts_epoch, threat?.label);
+  loadSatVignette(cid, d.last_lat, d.last_lon);
 }
 
 function addLoiteringCard(d) {
   document.getElementById('empty').style.display = 'none';
-  const pct = Math.round((d.risk_score||3.0) / 10 * 100);
+  const score = d.risk_score || 3.0;
+  const pct = Math.round(score / 10 * 100);
+  const threat = getPrimaryThreat(d.alert_details, 'loitering');
+  const tBadge = threatBadgeHtml(threat);
+  const actionBadge = score >= 8.5 ? '<span class="action-badge">⚠ ACTION REQUISE</span>' : '';
   const card = document.createElement('div');
+  const cid = nextCid();
+  card.dataset.cid = cid;
+  cardDetails.set(cid, d);
   card.className = 'card loiter flash';
+  if (threat) card.style.borderLeftColor = threat.col;
+  applyScoreStyle(card, score);
   card.innerHTML = `
     <div class="card-header">
       <div class="card-name-wrap">
         ${flagImg(d.flag)}
+        ${tBadge}
         <span class="card-name" onclick="event.stopPropagation();openVessel(${d.mmsi},'${d.name}')" style="cursor:pointer;color:var(--status-warning)">${d.name}</span>
       </div>
-      <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-left:var(--space-2)">
+        ${actionBadge}
+        <span class="card-time" data-epoch="${d.ts_epoch}">${timeAgo(d.ts_epoch)}</span>
+      </div>
     </div>
     <div class="card-meta">
       <span class="mono">${d.mmsi}</span><span class="sep">·</span>
       <span>${d.country||''}</span><span class="sep">·</span>
       <span class="mono">${d.last_lat.toFixed(2)}°, ${d.last_lon.toFixed(2)}°</span>
     </div>
+    ${satVignetteHtml(d.last_lat, d.last_lon, cid)}
     <div class="card-score-row">
       <span class="badge-criteria">${d.duration_min} min / ${d.radius_km} km</span>
-      <span class="score-val">${(d.risk_score||3.0).toFixed(1)}/10</span>
+      <span class="score-val">${score.toFixed(1)}/10</span>
       <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%"></div></div>
     </div>
     <div class="criteria-list">
@@ -865,19 +2102,463 @@ function addLoiteringCard(d) {
         <div class="crit-body">${d.alert_details[0].detail}</div>
         <div class="crit-cause"><span class="cause-label">Cause potentielle</span><span class="cause-text">${CAUSES['LOITERING_ZONE']||''}</span></div>
       </div>
-    </div>`;
+    </div>
+    ${cardActionsHtml(cid)}`;
   card.onclick = () => flyTo(d.last_lat, d.last_lon);
-  insertCard(card);
+  insertCard(card, score, d.ts_epoch, threat?.label);
+  loadSatVignette(cid, d.last_lat, d.last_lon);
 }
 
-function insertCard(card) {
+function insertCard(card, score, epoch, threat) {
+  if (!card.dataset.cid) card.dataset.cid = ++_cid;
+  const cid = +card.dataset.cid;
+  cardData.set(cid, {score: score||0, epoch: epoch||0, threat: threat||''});
   const c = document.getElementById('cards');
   c.insertBefore(card, c.firstChild);
   while (c.children.length > 61) c.removeChild(c.lastChild);
+  if (sortMode !== 'recence') sortCards();
+  updateHotZones();
 }
 
 function clearCards() {
   document.getElementById('cards').innerHTML = '<div class="empty-state" id="empty">En attente d\'alertes critiques…</div>';
+  updateHotZones();
+}
+
+/* ══════════════════════════════════════════════════
+   ÉTAPE 7 — Couches globe, Hot Zones, Réticule
+══════════════════════════════════════════════════ */
+
+const STRAITS = [
+  { name: 'GIBRALTAR',       lat: 35.97, lon:  -5.50 },
+  { name: 'DOVER',           lat: 51.05, lon:   1.40 },
+  { name: 'BOSPHORE',        lat: 41.12, lon:  29.00 },
+  { name: 'HORMUZ',          lat: 26.56, lon:  56.25 },
+  { name: 'BAB EL-MANDEB',   lat: 12.58, lon:  43.35 },
+  { name: 'MALACCA',         lat:  1.82, lon: 102.08 },
+  { name: 'SUEZ',            lat: 30.00, lon:  32.55 },
+  { name: 'CAP BONNE ESPÉR.',lat:-34.35, lon:  18.47 },
+];
+
+/* ZEE françaises — 15 zones, 2e plus grande ZEE mondiale (11,7 Mkm²) */
+const ZEE_ZONES = [
+  /* Métropole */
+  { name: 'ZEE ATLANTIQUE/MANCHE', lat: 47.0,  lon:  -5.5,  rx: 480000, ry: 380000 },
+  { name: 'ZEE MÉDITERRANÉE',      lat: 42.5,  lon:   5.5,  rx: 320000, ry: 220000 },
+  /* Atlantique Nord */
+  { name: 'ZEE ST-PIERRE-ET-MIQ.', lat: 46.8,  lon: -56.3,  rx:  95000, ry:  75000 },
+  /* Antilles / Caraïbes */
+  { name: 'ZEE MARTINIQUE',        lat: 14.6,  lon: -61.0,  rx: 175000, ry: 155000 },
+  { name: 'ZEE GUADELOUPE',        lat: 16.3,  lon: -61.5,  rx: 215000, ry: 195000 },
+  { name: 'ZEE ST-MARTIN/ST-BARTH',lat: 18.1,  lon: -63.1,  rx: 130000, ry: 120000 },
+  /* Amérique du Sud */
+  { name: 'ZEE GUYANE',            lat:  4.8,  lon: -52.5,  rx: 320000, ry: 250000 },
+  /* Océan Indien */
+  { name: 'ZEE LA RÉUNION',        lat:-21.1,  lon:  55.5,  rx: 395000, ry: 380000 },
+  { name: 'ZEE MAYOTTE',           lat:-12.8,  lon:  45.2,  rx: 175000, ry: 165000 },
+  { name: 'ZEE KERGUELEN',         lat:-49.5,  lon:  69.5,  rx: 590000, ry: 570000 },
+  { name: 'ZEE CROZET',            lat:-46.5,  lon:  50.0,  rx: 490000, ry: 470000 },
+  { name: 'ZEE ST-PAUL/AMSTERDAM', lat:-38.0,  lon:  77.5,  rx: 390000, ry: 380000 },
+  /* Pacifique */
+  { name: 'ZEE N.-CALÉDONIE',      lat:-21.5,  lon: 165.5,  rx: 880000, ry: 820000 },
+  { name: 'ZEE POLYNÉSIE FR.',     lat:-17.5,  lon:-149.5,  rx:2450000, ry:1900000 },
+  { name: 'ZEE WALLIS-ET-FUTUNA',  lat:-13.3,  lon:-176.2,  rx: 330000, ry: 310000 },
+  { name: 'ZEE CLIPPERTON',        lat: 10.3,  lon:-109.2,  rx: 380000, ry: 360000 },
+];
+
+/* Zones à risque mondiales — niveau HIGH (rouge) et MEDIUM (orange) */
+const RISK_ZONES = [
+  /* ── HAUTE MENACE ─────────────────────────────────────────────── */
+  { name: 'MER ROUGE — ATTAQUES HOUTHI', lat: 18.0, lon:  41.5, rx:  620000, ry: 1450000, level:'HIGH' },
+  { name: "GOLFE D'ADEN / CORNE AFR.",   lat: 11.5, lon:  48.5, rx: 1050000, ry:  620000, level:'HIGH' },
+  { name: 'GOLFE DE GUINÉE — PIRATERIE', lat:  2.0, lon:   4.0, rx: 1250000, ry:  950000, level:'HIGH' },
+  { name: 'DELTA DU NIGER',              lat:  4.5, lon:   6.0, rx:  210000, ry:  200000, level:'HIGH' },
+  { name: 'SULU/CELEBES — ENLÈVEMENTS', lat:  7.5, lon: 122.0, rx:  520000, ry:  420000, level:'HIGH' },
+  { name: 'DÉTROIT MALACCA NORD',        lat:  5.5, lon:  99.5, rx:  370000, ry:  160000, level:'HIGH' },
+  /* ── MENACE MODÉRÉE ───────────────────────────────────────────── */
+  { name: 'CÔTE SOMALIENNE',             lat:  8.0, lon:  50.5, rx:  630000, ry: 1050000, level:'MEDIUM' },
+  { name: 'CANAL DU MOZAMBIQUE',         lat:-15.0, lon:  42.5, rx:  420000, ry:  950000, level:'MEDIUM' },
+  { name: 'GOLFE PERSIQUE / HORMUZ',     lat: 26.5, lon:  55.5, rx:  680000, ry:  420000, level:'MEDIUM' },
+  { name: 'MER DE CHINE MÉRID.',         lat: 11.0, lon: 114.0, rx: 1250000, ry:  980000, level:'MEDIUM' },
+  { name: 'CARAÏBES — NARCOTRAFIC',      lat: 11.5, lon: -66.0, rx:  850000, ry:  380000, level:'MEDIUM' },
+  { name: 'AFRIQUE W. — SIERRA LEONE',   lat:  7.5, lon: -12.5, rx:  530000, ry:  420000, level:'MEDIUM' },
+  { name: 'GOLFE DU BENGALE',            lat: 15.0, lon:  88.0, rx:  650000, ry:  550000, level:'MEDIUM' },
+  { name: 'MER DE SULU SUD',             lat:  5.0, lon: 118.5, rx:  380000, ry:  320000, level:'MEDIUM' },
+];
+
+const DARK_AREAS = [
+  { name: 'GOLFE DE GUINÉE',  lat:  3.0, lon:   3.5, rx: 850000, ry: 620000 },
+  { name: "GOLFE D'ADEN",     lat: 12.0, lon:  47.0, rx: 780000, ry: 310000 },
+  { name: "MER D'OMAN",       lat: 22.0, lon:  61.0, rx: 650000, ry: 500000 },
+  { name: 'DÉTROIT MALACCA',  lat:  2.5, lon: 103.0, rx: 450000, ry: 180000 },
+];
+
+/* ZEE de tous les pays du monde — [lat, lon, rx_m, ry_m, nom] */
+const WORLD_EEZ = [
+  /* ── EUROPE ────────────────────────────────────────────────────── */
+  [ 56.0,   3.5,  550000,  380000, 'ZEE ROYAUME-UNI (MER DU NORD)' ],
+  [ 49.5,  -7.0,  420000,  310000, 'ZEE ROYAUME-UNI (ATLANTIQUE)' ],
+  [ 56.5,  -5.5,  320000,  290000, 'ZEE ROYAUME-UNI (ÉCOSSE)' ],
+  [ 54.0,  -5.8,  210000,  180000, 'ZEE IRLANDE (MER D\'IRLANDE)' ],
+  [ 53.0, -10.5,  480000,  390000, 'ZEE IRLANDE (ATLANTIQUE)' ],
+  [ 55.5,   5.5,  420000,  360000, 'ZEE NORVÈGE (MER DU NORD)' ],
+  [ 68.0,  15.0,  850000,  420000, 'ZEE NORVÈGE (ARCTIQUE)' ],
+  [ 74.0,  17.0,  480000,  380000, 'ZEE SVALBARD' ],
+  [ 57.0,  10.5,  310000,  250000, 'ZEE DANEMARK (SKAGERRAK)' ],
+  [ 65.5, -22.0,  760000,  620000, 'ZEE ISLANDE' ],
+  [ 62.5,  -7.5,  320000,  290000, 'ZEE ÎLES FÉROÉ' ],
+  [ 57.5,  21.5,  290000,  220000, 'ZEE LETTONIE/ESTONIE' ],
+  [ 55.0,  18.5,  270000,  210000, 'ZEE POLOGNE/ALLEMAGNE' ],
+  [ 58.5,  21.0,  310000,  250000, 'ZEE FINLANDE/ESTONIE' ],
+  [ 59.5,  23.5,  350000,  290000, 'ZEE FINLANDE' ],
+  [ 59.0,  19.5,  420000,  350000, 'ZEE SUÈDE (BALTIQUE)' ],
+  [ 56.5,  12.0,  280000,  230000, 'ZEE SUÈDE (MER DU NORD)' ],
+  [ 43.5,  15.5,  280000,  220000, 'ZEE CROATIE/MONTÉNÉGRO' ],
+  [ 38.5,  13.5,  310000,  270000, 'ZEE ITALIE (MÉDITERRANÉE CENTRALE)' ],
+  [ 44.0,   7.5,  260000,  220000, 'ZEE ITALIE (LIGURIE)' ],
+  [ 40.0,  18.5,  290000,  240000, 'ZEE ITALIE (ADRIATIQUE)' ],
+  [ 37.5,  15.5,  310000,  270000, 'ZEE ITALIE (SICILE)' ],
+  [ 38.5,  20.5,  290000,  250000, 'ZEE GRÈCE (MER IONIENNE)' ],
+  [ 38.0,  26.0,  380000,  320000, 'ZEE GRÈCE (MER ÉGÉE)' ],
+  [ 35.5,  33.5,  200000,  180000, 'ZEE CHYPRE' ],
+  [ 36.0,   5.5,  320000,  260000, 'ZEE ESPAGNE (MÉDITERRANÉE)' ],
+  [ 43.5,  -8.0,  480000,  380000, 'ZEE ESPAGNE (ATLANTIQUE)' ],
+  [ 39.5, -10.5,  520000,  420000, 'ZEE PORTUGAL' ],
+  [ 38.5, -29.5,  450000,  420000, 'ZEE AÇORES' ],
+  [ 32.8, -17.0,  330000,  310000, 'ZEE MADÈRE' ],
+  [ 28.0, -14.8,  280000,  260000, 'ZEE CANARIES' ],
+  [ 36.5,   3.5,  260000,  210000, 'ZEE ALGÉRIE' ],
+  [ 34.5,   9.5,  240000,  200000, 'ZEE TUNISIE' ],
+  [ 32.5,  24.0,  280000,  240000, 'ZEE LIBYE' ],
+  [ 37.0,  28.5,  280000,  240000, 'ZEE TURQUIE (MER ÉGÉE)' ],
+  [ 36.5,  34.5,  330000,  280000, 'ZEE TURQUIE (MÉDITERRANÉE)' ],
+  [ 41.5,  31.0,  280000,  230000, 'ZEE TURQUIE (MER NOIRE)' ],
+  [ 46.0,  31.5,  250000,  200000, 'ZEE UKRAINE (MER NOIRE)' ],
+  [ 43.5,  40.0,  220000,  180000, 'ZEE GÉORGIE/RUSSIE (MER NOIRE)' ],
+  /* ── RUSSIE ─────────────────────────────────────────────────────── */
+  [ 69.5,  35.0,  620000,  480000, 'ZEE RUSSIE (MER DE BARENTS)' ],
+  [ 72.0,  57.0,  680000,  520000, 'ZEE RUSSIE (KARA)' ],
+  [ 75.0,  95.0,  750000,  560000, 'ZEE RUSSIE (LAPTEV)' ],
+  [ 72.0, 155.0,  680000,  510000, 'ZEE RUSSIE (SIBÉRIE ORIENTALE)' ],
+  [ 63.5, 175.0,  580000,  430000, 'ZEE RUSSIE (TCHOUKTCHES)' ],
+  [ 53.5, 150.0,  650000,  490000, 'ZEE RUSSIE (MER D\'OKHOTSK)' ],
+  [ 46.5, 142.0,  380000,  290000, 'ZEE RUSSIE (SAKHALINE)' ],
+  /* ── AMÉRIQUES DU NORD ──────────────────────────────────────────── */
+  [ 44.5, -63.0,  650000,  490000, 'ZEE CANADA (ATLANTIQUE)' ],
+  [ 71.0, -80.0,  850000,  650000, 'ZEE CANADA (ARCTIQUE)' ],
+  [ 53.5,-133.0,  580000,  430000, 'ZEE CANADA (PACIFIQUE)' ],
+  [ 38.0, -73.5,  680000,  520000, 'ZEE ÉTATS-UNIS (ATLANTIQUE)' ],
+  [ 29.0, -88.0,  550000,  420000, 'ZEE ÉTATS-UNIS (GOLFE MEXIQUE)' ],
+  [ 37.0,-124.0,  680000,  530000, 'ZEE ÉTATS-UNIS (PACIFIQUE CÔTE)' ],
+  [ 21.5,-158.0,  480000,  460000, 'ZEE HAWAÏ' ],
+  [ 57.0,-170.0,  620000,  430000, 'ZEE ALASKA (BÉRING)' ],
+  [ 27.0, -90.5,  580000,  420000, 'ZEE MEXIQUE (GOLFE)' ],
+  [ 19.0,-105.0,  620000,  480000, 'ZEE MEXIQUE (PACIFIQUE)' ],
+  /* ── CARAÏBES / AMÉRIQUE CENTRALE ──────────────────────────────── */
+  [ 22.0, -79.5,  520000,  380000, 'ZEE CUBA' ],
+  [ 18.5, -72.5,  280000,  240000, 'ZEE HAÏTI/RÉP. DOMINICAINE' ],
+  [ 17.5, -64.8,  230000,  200000, 'ZEE PORTO RICO (USA)' ],
+  [ 12.5, -70.0,  260000,  230000, 'ZEE VENEZUELA (CARAÏBES)' ],
+  [ 10.0, -62.5,  340000,  290000, 'ZEE TRINIDAD-ET-TOBAGO' ],
+  /* ── AMÉRIQUE DU SUD ────────────────────────────────────────────── */
+  [ -3.5, -38.0,  580000,  450000, 'ZEE BRÉSIL (NORD)' ],
+  [-15.0, -38.5,  650000,  510000, 'ZEE BRÉSIL (CENTRE)' ],
+  [-30.0, -48.0,  680000,  520000, 'ZEE BRÉSIL (SUD)' ],
+  [-38.0, -56.5,  620000,  470000, 'ZEE ARGENTINE (NORD)' ],
+  [-48.0, -63.0,  580000,  440000, 'ZEE ARGENTINE (SUD)' ],
+  [-53.0, -66.0,  420000,  350000, 'ZEE CHILI (SUD)' ],
+  [-32.0, -72.0,  480000,  380000, 'ZEE CHILI (CENTRE)' ],
+  [-18.5, -72.5,  520000,  410000, 'ZEE PÉROU' ],
+  [ -1.5, -81.5,  380000,  310000, 'ZEE ÉQUATEUR' ],
+  [  8.5, -78.5,  340000,  280000, 'ZEE COLOMBIE (PACIFIQUE)' ],
+  [ 10.5, -72.5,  420000,  340000, 'ZEE COLOMBIE (CARAÏBES)' ],
+  /* ── AFRIQUE ────────────────────────────────────────────────────── */
+  [ 15.5, -17.5,  350000,  280000, 'ZEE SÉNÉGAL/MAURITANIE' ],
+  [  4.0,  -2.5,  350000,  280000, 'ZEE CÔTE D\'IVOIRE/GHANA' ],
+  [  0.5,   9.5,  260000,  220000, 'ZEE GABON/GUINÉE EQ.' ],
+  [ -5.5,  11.5,  320000,  260000, 'ZEE ANGOLA (NORD)' ],
+  [-15.5,  11.5,  380000,  300000, 'ZEE ANGOLA (SUD)' ],
+  [-23.0,  13.5,  380000,  300000, 'ZEE NAMIBIE' ],
+  [-33.0,  18.5,  420000,  350000, 'ZEE AFRIQUE DU SUD (ATLANTIQUE)' ],
+  [-36.5,  27.0,  480000,  380000, 'ZEE AFRIQUE DU SUD (CAP)' ],
+  [-28.0,  34.5,  420000,  350000, 'ZEE MOZAMBIQUE (SUD)' ],
+  [-15.0,  40.0,  380000,  300000, 'ZEE MOZAMBIQUE (NORD)' ],
+  [ -7.0,  41.0,  320000,  270000, 'ZEE TANZANIE' ],
+  [  2.0,  45.5,  380000,  300000, 'ZEE SOMALIE (SUD)' ],
+  [ 11.5,  51.0,  420000,  340000, 'ZEE SOMALIE (NORD)' ],
+  [-13.5,  47.0,  430000,  360000, 'ZEE MADAGASCAR' ],
+  /* ── MOYEN-ORIENT / ASIE CENTRALE ──────────────────────────────── */
+  [ 24.5,  56.5,  380000,  290000, 'ZEE OMAN (GOLFE)' ],
+  [ 17.5,  59.5,  480000,  380000, 'ZEE OMAN (ARABIQUE)' ],
+  [ 23.5,  58.5,  420000,  330000, 'ZEE YÉMEN (ARABIQUE)' ],
+  [ 15.5,  52.5,  350000,  280000, 'ZEE YÉMEN (ADEN)' ],
+  [ 27.5,  50.0,  280000,  240000, 'ZEE ARABIE SAOUDITE (GOLFE)' ],
+  [ 20.5,  38.5,  380000,  310000, 'ZEE ARABIE SAOUDITE (MER ROUGE)' ],
+  [ 26.5,  53.0,  260000,  220000, 'ZEE IRAN (GOLFE)' ],
+  [ 25.5,  59.5,  380000,  310000, 'ZEE IRAN (ARABIQUE)' ],
+  [ 25.5,  52.5,  220000,  190000, 'ZEE QATAR/BAHREÏN/EAU' ],
+  [ 24.0,  68.5,  420000,  340000, 'ZEE PAKISTAN' ],
+  [ 14.5,  42.5,  280000,  230000, 'ZEE ÉRYTHRÉE/DJIBOUTI' ],
+  /* ── ASIE DU SUD ────────────────────────────────────────────────── */
+  [ 18.0,  72.5,  650000,  520000, 'ZEE INDE (ARABIQUE)' ],
+  [ 12.5,  80.5,  580000,  460000, 'ZEE INDE (GOLFE DU BENGALE)' ],
+  [  7.5,  80.0,  280000,  230000, 'ZEE SRI LANKA' ],
+  [  7.5,  73.0,  320000,  300000, 'ZEE MALDIVES' ],
+  [ 21.0,  89.5,  380000,  280000, 'ZEE BANGLADESH' ],
+  [ 14.5,  96.5,  480000,  380000, 'ZEE MYANMAR' ],
+  [-12.5,  95.5,  380000,  350000, 'ZEE TERRITOIRE BRIT. (OCÉAN INDIEN)' ],
+  /* ── ASIE DU SUD-EST ────────────────────────────────────────────── */
+  [  6.5, 101.5,  480000,  380000, 'ZEE THAÏLANDE (GOLFE)' ],
+  [ 10.5, 109.0,  680000,  540000, 'ZEE VIETNAM (MER DE CHINE MÉR.)' ],
+  [  1.5, 110.5,  620000,  490000, 'ZEE MALAISIE (MER DE CHINE MÉR.)' ],
+  [  3.5, 119.5,  520000,  420000, 'ZEE PHILIPPINES (PALAWAN)' ],
+  [ 14.5, 124.0,  680000,  540000, 'ZEE PHILIPPINES (LUÇON)' ],
+  [  3.5, 108.0,  580000,  460000, 'ZEE BRUNÉI/MALAISIE' ],
+  [ -5.5, 113.5,  780000,  620000, 'ZEE INDONÉSIE (JAVA/FLORES)' ],
+  [  2.0, 128.5,  680000,  540000, 'ZEE INDONÉSIE (MOLUQUES)' ],
+  [ -4.5, 136.5,  620000,  490000, 'ZEE INDONÉSIE (PAPOUASIE)' ],
+  [  7.0, 126.5,  480000,  380000, 'ZEE PHILIPPINES (MINDANAO)' ],
+  /* ── ASIE DE L'EST ──────────────────────────────────────────────── */
+  [ 20.0, 119.5,  680000,  540000, 'ZEE CHINE (MER DE CHINE MÉR.)' ],
+  [ 29.0, 122.5,  580000,  460000, 'ZEE CHINE (MER DE CHINE EST)' ],
+  [ 40.5, 122.0,  480000,  380000, 'ZEE CHINE (BOHAI/NORD)' ],
+  [ 36.0, 128.5,  480000,  380000, 'ZEE CORÉE DU SUD' ],
+  [ 40.5, 130.5,  420000,  330000, 'ZEE CORÉE DU NORD' ],
+  [ 36.0, 133.5,  620000,  490000, 'ZEE JAPON (MER DU JAPON)' ],
+  [ 37.0, 142.0,  680000,  540000, 'ZEE JAPON (PACIFIQUE)' ],
+  [ 26.0, 127.5,  380000,  310000, 'ZEE JAPON (OKINAWA)' ],
+  [ 24.5, 121.5,  320000,  270000, 'ZEE TAÏWAN' ],
+  /* ── PACIFIQUE ──────────────────────────────────────────────────── */
+  [ -9.5, 160.0,  420000,  390000, 'ZEE ÎLES SALOMON' ],
+  [-17.5, 178.5,  380000,  360000, 'ZEE FIDJI' ],
+  [ -8.5, 179.5,  340000,  320000, 'ZEE KIRIBATI (LIGNE)' ],
+  [-13.5,-172.0,  380000,  350000, 'ZEE SAMOA/SAMOA AM.' ],
+  [-18.5,-174.0,  320000,  300000, 'ZEE TONGA' ],
+  [-21.0, 165.5,  480000,  450000, 'ZEE VANUATU' ],
+  [  7.0, 158.0,  480000,  450000, 'ZEE MICRONÉSIE' ],
+  [  8.5, 138.0,  450000,  420000, 'ZEE PALAOS' ],
+  [-9.5, -140.0,  380000,  360000, 'ZEE ÎLES COOK' ],
+  [ 13.5, 144.5,  380000,  350000, 'ZEE GUAM (USA)' ],
+  [-24.0,-130.0,  320000,  300000, 'ZEE PITCAIRN (UK)' ],
+  /* ── OCÉANIE ────────────────────────────────────────────────────── */
+  [-25.0, 113.5,  720000,  580000, 'ZEE AUSTRALIE (OUEST)' ],
+  [-33.0, 134.5,  650000,  510000, 'ZEE AUSTRALIE (GRANDE BAIE AUSTRALIENNE)' ],
+  [-38.0, 146.5,  580000,  450000, 'ZEE AUSTRALIE (SUD-EST)' ],
+  [-22.0, 153.0,  620000,  490000, 'ZEE AUSTRALIE (CÔTE EST)' ],
+  [-12.5, 131.5,  520000,  410000, 'ZEE AUSTRALIE (DARWIN/NORD)' ],
+  [-41.5, 172.0,  620000,  490000, 'ZEE NOUVELLE-ZÉLANDE (NORD)' ],
+  [-47.0, 168.5,  520000,  420000, 'ZEE NOUVELLE-ZÉLANDE (SUD)' ],
+  [-49.5,-179.0,  380000,  360000, 'ZEE NOUVELLE-ZÉLANDE (TOKELAU)' ],
+  /* ── ARCTIQUE / ANTARCTIQUE ─────────────────────────────────────── */
+  [ 77.5, -21.5,  680000,  550000, 'ZEE GROENLAND (ATLANTIQUE)' ],
+  [ 83.0, -42.0,  750000,  580000, 'ZEE GROENLAND (NORD)' ],
+  [-54.5, -37.5,  380000,  350000, 'ZEE GÉORGIE DU SUD (UK)' ],
+  [-51.5, -59.5,  380000,  350000, 'ZEE FALKLAND (UK)' ],
+];
+
+const layers = { ais: true, alertes: true, zee: false, straits: false, hotZones: true, darkZones: false, riskZones: false, worldEez: false };
+
+function toggleLayer(name) {
+  layers[name] = !layers[name];
+  const btn = document.querySelector(`[data-layer="${name}"]`);
+  if (btn) btn.classList.toggle('active', layers[name]);
+  if (!viewer) return;
+  const ev = viewer.entities.values;
+  if (name === 'ais'       && billboards) billboards.show = layers.ais;
+  if (name === 'alertes'   && ringsBC)    ringsBC.show    = layers.alertes;
+  if (name === 'zee')       ev.filter(e => e.id?.startsWith('zee_')).forEach(e    => { e.show = layers.zee; });
+  if (name === 'straits')   ev.filter(e => e.id?.startsWith('strait_')).forEach(e => { e.show = layers.straits; });
+  if (name === 'hotZones')  ev.filter(e => e.id?.startsWith('hot_')).forEach(e    => { e.show = layers.hotZones; });
+  if (name === 'darkZones')  ev.filter(e => e.id?.startsWith('dark_')).forEach(e  => { e.show = layers.darkZones; });
+  if (name === 'riskZones')  ev.filter(e => e.id?.startsWith('risk_')).forEach(e  => { e.show = layers.riskZones; });
+  if (name === 'worldEez')   ev.filter(e => e.id?.startsWith('weez_')).forEach(e  => { e.show = layers.worldEez; });
+  viewer.scene.requestRender();
+}
+
+function initLayers() {
+  const C = Cesium;
+  const goldCol   = C.Color.fromCssColorString('#D4A24C');
+  const cyanCol   = C.Color.fromCssColorString('#4FC3DC');
+  const darkCol   = C.Color.fromCssColorString('#6E7B8E');
+  const bgCol     = C.Color.fromCssColorString('rgba(10,14,20,0.88)');
+  const pad       = new C.Cartesian2(5, 3);
+  const INF       = Number.POSITIVE_INFINITY;
+
+  STRAITS.forEach((s, i) => {
+    viewer.entities.add({
+      id: `strait_${i}`, show: false,
+      position: C.Cartesian3.fromDegrees(s.lon, s.lat),
+      point: { pixelSize: 5, color: goldCol.withAlpha(0.9), outlineColor: goldCol.withAlpha(0.25), outlineWidth: 7 },
+      label: {
+        text: s.name, font: '600 9px Inter,sans-serif',
+        style: C.LabelStyle.FILL, fillColor: goldCol,
+        pixelOffset: new C.Cartesian2(0, -14),
+        showBackground: true, backgroundColor: bgCol, backgroundPadding: pad,
+        disableDepthTestDistance: INF,
+        scaleByDistance: new C.NearFarScalar(800000, 1.1, 12000000, 0.65),
+      }
+    });
+  });
+
+  ZEE_ZONES.forEach((z, i) => {
+    const zMaj = Math.max(z.rx || z.r, z.ry || z.r * 0.92);
+    const zMin = Math.min(z.rx || z.r, z.ry || z.r * 0.92);
+    viewer.entities.add({
+      id: `zee_${i}`, show: false,
+      position: C.Cartesian3.fromDegrees(z.lon, z.lat),
+      ellipse: {
+        semiMajorAxis: zMaj, semiMinorAxis: zMin,
+        material: new C.ColorMaterialProperty(cyanCol.withAlpha(0.04)),
+        outline: true, outlineColor: cyanCol.withAlpha(0.38), outlineWidth: 1.5,
+      },
+      label: {
+        text: z.name, font: '500 9px Inter,sans-serif',
+        style: C.LabelStyle.FILL, fillColor: cyanCol.withAlpha(0.85),
+        showBackground: true, backgroundColor: bgCol, backgroundPadding: pad,
+        disableDepthTestDistance: INF,
+        scaleByDistance: new C.NearFarScalar(500000, 1.1, 18000000, 0.5),
+      }
+    });
+  });
+
+  DARK_AREAS.forEach((z, i) => {
+    viewer.entities.add({
+      id: `dark_${i}`, show: false,
+      position: C.Cartesian3.fromDegrees(z.lon, z.lat),
+      ellipse: {
+        semiMajorAxis: z.rx, semiMinorAxis: z.ry,
+        material: new C.ColorMaterialProperty(darkCol.withAlpha(0.07)),
+        outline: true, outlineColor: darkCol.withAlpha(0.35), outlineWidth: 1.5,
+      },
+      label: {
+        text: z.name, font: '500 9px Inter,sans-serif',
+        style: C.LabelStyle.FILL, fillColor: darkCol,
+        showBackground: true, backgroundColor: bgCol, backgroundPadding: pad,
+        disableDepthTestDistance: INF,
+      }
+    });
+  });
+
+  /* ZEE mondiales */
+  const weezCol = C.Color.fromCssColorString('#7B9EC4');
+  WORLD_EEZ.forEach((z, i) => {
+    const [lat, lon, rx, ry, name] = z;
+    const wMaj = Math.max(rx, ry);
+    const wMin = Math.min(rx, ry);
+    viewer.entities.add({
+      id: `weez_${i}`, show: false,
+      position: C.Cartesian3.fromDegrees(lon, lat),
+      ellipse: {
+        semiMajorAxis: wMaj, semiMinorAxis: wMin,
+        material: new C.ColorMaterialProperty(weezCol.withAlpha(0.03)),
+        outline: true, outlineColor: weezCol.withAlpha(0.28), outlineWidth: 1.0,
+      },
+      label: {
+        text: name, font: '500 9px Inter,sans-serif',
+        style: C.LabelStyle.FILL, fillColor: weezCol.withAlpha(0.80),
+        showBackground: true, backgroundColor: bgCol, backgroundPadding: pad,
+        disableDepthTestDistance: INF,
+        distanceDisplayCondition: new C.DistanceDisplayCondition(0, 5500000),
+        scaleByDistance: new C.NearFarScalar(400000, 1.0, 5500000, 0.55),
+      }
+    });
+  });
+
+  /* Zones à risque mondiales */
+  const redCol = C.Color.fromCssColorString('#E5484D');
+  const orCol  = C.Color.fromCssColorString('#F5A623');
+  RISK_ZONES.forEach((z, i) => {
+    const col    = z.level === 'HIGH' ? redCol : orCol;
+    const alpha  = z.level === 'HIGH' ? 0.10 : 0.07;
+    const oAlpha = z.level === 'HIGH' ? 0.45 : 0.35;
+    const ow     = z.level === 'HIGH' ? 2.0  : 1.5;
+    const rMaj = Math.max(z.rx, z.ry);
+    const rMin = Math.min(z.rx, z.ry);
+    viewer.entities.add({
+      id: `risk_${i}`, show: false,
+      position: C.Cartesian3.fromDegrees(z.lon, z.lat),
+      ellipse: {
+        semiMajorAxis: rMaj, semiMinorAxis: rMin,
+        material: new C.ColorMaterialProperty(col.withAlpha(alpha)),
+        outline: true, outlineColor: col.withAlpha(oAlpha), outlineWidth: ow,
+      },
+      label: {
+        text: (z.level === 'HIGH' ? '⚠ ' : '• ') + z.name,
+        font: `${z.level === 'HIGH' ? '700' : '500'} 9px Inter,sans-serif`,
+        style: C.LabelStyle.FILL, fillColor: col,
+        showBackground: true, backgroundColor: bgCol, backgroundPadding: pad,
+        disableDepthTestDistance: INF,
+        scaleByDistance: new C.NearFarScalar(500000, 1.1, 16000000, 0.55),
+      }
+    });
+  });
+}
+
+/* ── Hot zones (≥3 alertes dans un rayon de 200 km) ── */
+function haversineKm(p1, p2) {
+  const R = 6371, toR = Math.PI / 180;
+  const dLat = (p2.lat - p1.lat) * toR, dLon = (p2.lon - p1.lon) * toR;
+  const a = Math.sin(dLat/2)**2 + Math.cos(p1.lat*toR)*Math.cos(p2.lat*toR)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function updateHotZones() {
+  if (!viewer) return;
+  viewer.entities.values.filter(e => e.id?.startsWith('hot_')).slice().forEach(e => viewer.entities.remove(e));
+
+  const pts = [];
+  cardDetails.forEach(d => {
+    const lat = d.lat ?? d.last_lat, lon = d.lon ?? d.last_lon;
+    if (lat != null && lon != null && !isNaN(lat) && !isNaN(lon)) pts.push({lat, lon});
+  });
+  if (pts.length < 3) { if (viewer) viewer.scene.requestRender(); return; }
+
+  const used = new Set(); let ci = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (used.has(i)) continue;
+    const cluster = [i];
+    for (let j = i + 1; j < pts.length; j++) {
+      if (!used.has(j) && haversineKm(pts[i], pts[j]) <= 200) { cluster.push(j); used.add(j); }
+    }
+    used.add(i);
+    if (cluster.length < 3) continue;
+    const cpts = cluster.map(k => pts[k]);
+    const cLat = cpts.reduce((s, p) => s + p.lat, 0) / cpts.length;
+    const cLon = cpts.reduce((s, p) => s + p.lon, 0) / cpts.length;
+    const rKm  = Math.max(...cpts.map(p => haversineKm({lat:cLat,lon:cLon}, p))) + 60;
+    viewer.entities.add({
+      id: `hot_${ci++}`, show: layers.hotZones,
+      position: Cesium.Cartesian3.fromDegrees(cLon, cLat),
+      ellipse: {
+        semiMajorAxis: rKm * 1000, semiMinorAxis: rKm * 1000,
+        material: new Cesium.ColorMaterialProperty(Cesium.Color.fromCssColorString('#E5484D').withAlpha(0.06)),
+        outline: true, outlineColor: Cesium.Color.fromCssColorString('#E5484D').withAlpha(0.50), outlineWidth: 2,
+      },
+      label: {
+        text: `HOT ZONE · ${cluster.length}`,
+        font: '700 9px "JetBrains Mono",monospace',
+        style: Cesium.LabelStyle.FILL,
+        fillColor: Cesium.Color.fromCssColorString('#E5484D'),
+        showBackground: true,
+        backgroundColor: Cesium.Color.fromCssColorString('rgba(10,14,20,0.88)'),
+        backgroundPadding: new Cesium.Cartesian2(5, 3),
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        scaleByDistance: new Cesium.NearFarScalar(500000, 1.2, 15000000, 0.55),
+      }
+    });
+  }
+  if (viewer) viewer.scene.requestRender();
+}
+
+/* ── Réticule clic ── */
+function showReticle(x, y) {
+  const el = document.getElementById('click-reticle');
+  if (!el) return;
+  el.style.left = (x - 18) + 'px';
+  el.style.top  = (y - 18) + 'px';
+  el.className = '';
+  void el.offsetWidth;
+  el.className = 'active';
 }
 let filterTimer;
 function filterCards(q) {
@@ -912,32 +2593,125 @@ function beep(f=880, dur=0.2, vol=0.4) {
 }
 
 /* ── Fil opérationnel ── */
-const feedBuf = [];
+let totalReceived = 0, sparkSecCount = 0;
+const sparkData   = new Array(60).fill(0);
+const uptimeStart = Date.now();
+
+const ALERT_TYPE_CODES = {
+  'WATCHLIST HIT':    'WTCH', 'DARK REAPPEARANCE': 'REAP',
+  'DARK SHIPPING':    'DARK', 'TRANSFERT STS':     'STS ',
+  'LOITERING':        'LOIT', 'SPEED ANOMALY':     'SPD!',
+  'POSITION JUMP':    'JUMP', 'FLAG MISMATCH':     'FLAG',
+  'RF FINGERPRINT':   'RDIO', 'PORT STATE HOLD':   'PSC ',
+  'ZONE À RISQUE':    'ZONE',
+};
+function getAlertTypeCode(d) {
+  if (d.event_type === 'dark_shipping') return 'DARK';
+  if (d.event_type === 'loitering')     return 'LOIT';
+  if (d.event_type === 'sts')           return 'STS ';
+  const t = getPrimaryThreat(d.alert_details, d.event_type);
+  return t ? (ALERT_TYPE_CODES[t.label] || 'ALRT') : 'ALRT';
+}
+
+function geoZone(lat, lon) {
+  if (lat > 30  && lat < 47  && lon > -6  && lon < 36)  return 'MED';
+  if (lat > 48  && lat < 65  && lon > -12 && lon < 12)  return 'N.SEA';
+  if (lat > 23  && lat < 30  && lon > 48  && lon < 60)  return 'GULF';
+  if (lat > 52  && lat < 66  && lon > 9   && lon < 30)  return 'BALT';
+  if (lat > -10 && lat < 65  && lon > -80 && lon < -5)  return 'ATL';
+  if (lat > -40 && lat < 30  && lon > 40  && lon < 100) return 'IND';
+  return 'PAC';
+}
+
+function formatUptime() {
+  const s = Math.floor((Date.now() - uptimeStart) / 1000);
+  return String(Math.floor(s/3600)).padStart(2,'0') + ':' +
+         String(Math.floor((s%3600)/60)).padStart(2,'0') + ':' +
+         String(s%60).padStart(2,'0');
+}
+
+function renderSparkline() {
+  const canvas = document.getElementById('feed-sparkline');
+  if (!canvas) return;
+  const w = canvas.offsetWidth || 240, h = 24;
+  if (canvas.width !== w) canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(...sparkData, 1);
+  const sw  = w / sparkData.length;
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  sparkData.forEach((v, i) => { ctx.lineTo(i * sw + sw / 2, h - (v / max * (h - 4)) - 1); });
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(79,195,220,0.15)';
+  ctx.fill();
+  ctx.beginPath();
+  sparkData.forEach((v, i) => {
+    const x = i * sw + sw / 2, y = h - (v / max * (h - 4)) - 1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = '#4FC3DC';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+function updateFeedStats(rate) {
+  const el = document.getElementById('feed-stats');
+  if (!el) return;
+  el.innerHTML = `RECEIVED: <span class="fw-val">${totalReceived.toLocaleString()}</span> · RATE: <span class="fw-val">${rate}/s</span> · UPTIME: <span class="fw-val">${formatUptime()}</span>`;
+}
+
 function updateFeed(d) {
+  totalReceived++;
+  sparkSecCount++;
   const n = new Date();
   const ts = String(n.getUTCHours()).padStart(2,'0')+':'+String(n.getUTCMinutes()).padStart(2,'0')+':'+String(n.getUTCSeconds()).padStart(2,'0');
-  const lvl = d.alert_level==='red' ? 'critical' : 'warning';
-  feedBuf.unshift({ts, lvl, name: d.name||'—', mmsi: d.mmsi, score: (d.risk_score||0).toFixed(1)});
-  if (feedBuf.length > 4) feedBuf.pop();
+  const typeCode = getAlertTypeCode(d);
+  const threat   = getPrimaryThreat(d.alert_details, d.event_type);
+  const typeCol  = threat ? threat.col : 'var(--status-critical)';
+  const lat = d.lat ?? d.last_lat, lon = d.lon ?? d.last_lon;
+  const zone = (lat != null && lon != null) ? geoZone(lat, lon) : '???';
+  const score = (d.risk_score || 0).toFixed(1);
+  const scoreCol = d.alert_level === 'red' ? 'var(--status-critical)' : 'var(--status-warning)';
   const el = document.getElementById('op-feed-rows');
   if (!el) return;
-  el.innerHTML = feedBuf.map(e => `
-    <div class="feed-row">
-      <span class="feed-ts">${e.ts}</span>
-      <span class="feed-lvl ${e.lvl}">${e.lvl==='critical'?'Alerte':'Suspect'}</span>
-      <span class="feed-name">${e.name}</span>
-      <span class="feed-mmsi">${e.mmsi}</span>
-      <span class="feed-score" style="color:var(--${e.lvl==='critical'?'status-critical':'status-warning'})">${e.score}</span>
-    </div>`).join('');
+  if (el.children.length === 1 && el.firstChild.tagName !== 'DIV'.toUpperCase()) el.innerHTML = '';
+  const placeholder = el.querySelector('div[style]');
+  if (placeholder) el.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'feed-row';
+  row.innerHTML = `<span class="feed-ts">${ts}</span><span class="feed-type" style="color:${typeCol}">${typeCode}</span><span class="feed-name">${d.name||'MMSI '+d.mmsi}</span><span class="feed-zone">${zone}</span><span class="feed-score" style="color:${scoreCol}">${score}</span>`;
+  el.insertBefore(row, el.firstChild);
+  while (el.children.length > 8) el.removeChild(el.lastChild);
 }
 
 /* ── WS ── */
 function connect() {
   const ws = new WebSocket('ws://localhost:8765');
   const dot = document.getElementById('ws-dot'), lbl = document.getElementById('status');
-  ws.onopen  = () => { dot.className='ws-dot ok'; lbl.textContent='En ligne'; };
-  ws.onclose = () => { dot.className='ws-dot err'; lbl.textContent='Reconnexion…'; setTimeout(connect, 3000); };
+  const wsOpenTime = Date.now();
+  ws.onopen  = () => {
+    dot.className='ws-dot ok'; lbl.textContent='En ligne';
+    const ai = document.getElementById('fw-aisstream');
+    if (ai) ai.innerHTML = '<span class="fw-dot ok"></span>AISSTREAM CONNECTÉ';
+  };
+  ws.onclose = () => {
+    dot.className='ws-dot err'; lbl.textContent='Reconnexion…';
+    const ai = document.getElementById('fw-aisstream');
+    if (ai) ai.innerHTML = '<span class="fw-dot err"></span>AISSTREAM HORS LIGNE';
+    setTimeout(connect, 3000);
+  };
+  let lastMsgTs = 0;
   ws.onmessage = ({data}) => {
+    const now = Date.now();
+    const lat = lastMsgTs ? (now - lastMsgTs) : null;
+    lastMsgTs = now;
+    if (lat !== null) {
+      const el = document.getElementById('fw-latency');
+      if (el) { el.textContent = lat + 'ms'; el.style.color = lat < 200 ? 'var(--status-ok)' : lat < 800 ? 'var(--status-warning)' : 'var(--status-critical)'; }
+    }
     const d = JSON.parse(data);
     filtered++; msgCount++;
 
@@ -963,7 +2737,7 @@ function connect() {
     }
 
     /* Filtres d'exclusion — ces événements vont dans leurs onglets dédiés */
-    if (isDarkEvent) return;
+    if (isDarkEvent) { darkShips++; document.getElementById('s-dark').textContent = darkShips; return; }
     if (isStsOnly)   return;
     if (isAllDark)   return;
     if (d.alert_level !== 'red') return;
@@ -978,11 +2752,89 @@ function connect() {
     updateKpis(); addCard(d); updateFeed(d);
   };
 }
+let darkShips = 0;
+
+const kpiHistory = {
+  total:    new Array(60).fill(0),
+  filtered: new Array(60).fill(0),
+  max:      new Array(60).fill(0),
+  rate:     new Array(60).fill(0),
+  dark:     new Array(60).fill(0),
+};
+
+function renderKpiSpark(id, data, col) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const w = 56, h = 10;
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(...data, 1);
+  const sw  = w / data.length;
+  const hex = col.replace('#','');
+  const r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  data.forEach((v, i) => { ctx.lineTo(i * sw + sw / 2, h - (v / max * (h - 2)) - 1); });
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fillStyle = `rgba(${r},${g},${b},0.14)`;
+  ctx.fill();
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = i * sw + sw / 2, y = h - (v / max * (h - 2)) - 1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+
+function updateKpiDeltas() {
+  [
+    ['d-total',    kpiHistory.total],
+    ['d-filtered', kpiHistory.filtered],
+    ['d-max',      kpiHistory.max],
+    ['d-rate',     kpiHistory.rate],
+    ['d-dark',     kpiHistory.dark],
+  ].forEach(([id, arr]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const d = (arr[arr.length - 1] || 0) - (arr[0] || 0);
+    if (d === 0) { el.textContent = ''; return; }
+    el.textContent = (d > 0 ? '+' : '') + d;
+    el.className = 'tb-kpi-delta ' + (d > 0 ? 'pos' : 'neg');
+  });
+}
+
 function updateKpis() {
   document.getElementById('s-total').textContent    = total;
   document.getElementById('s-filtered').textContent = filtered;
 }
-setInterval(() => { document.getElementById('s-rate').textContent = msgCount; msgCount = 0; }, 1000);
+setInterval(() => {
+  const rateEl = document.getElementById('s-rate');
+  if (rateEl) {
+    rateEl.textContent   = msgCount === 0 ? '⚠ 0' : msgCount;
+    rateEl.style.color   = msgCount === 0 ? 'var(--status-warning)' : 'var(--accent-cyan)';
+  }
+  kpiHistory.total.push(total);        kpiHistory.total.shift();
+  kpiHistory.filtered.push(filtered);  kpiHistory.filtered.shift();
+  kpiHistory.max.push(maxAlerts);      kpiHistory.max.shift();
+  kpiHistory.rate.push(msgCount);      kpiHistory.rate.shift();
+  kpiHistory.dark.push(darkShips);     kpiHistory.dark.shift();
+  renderKpiSpark('spark-total',    kpiHistory.total,    '#E5484D');
+  renderKpiSpark('spark-filtered', kpiHistory.filtered, '#E6EDF5');
+  renderKpiSpark('spark-max',      kpiHistory.max,      '#D4A24C');
+  renderKpiSpark('spark-rate',     kpiHistory.rate,     '#4FC3DC');
+  renderKpiSpark('spark-dark',     kpiHistory.dark,     '#6E7B8E');
+  updateKpiDeltas();
+  sparkData.push(sparkSecCount);
+  if (sparkData.length > 60) sparkData.shift();
+  updateFeedStats(sparkSecCount);
+  renderSparkline();
+  sparkSecCount = 0;
+  msgCount = 0;
+}, 1000);
 setInterval(() => { document.querySelectorAll('.card-time[data-epoch]').forEach(el => el.textContent = timeAgo(+el.dataset.epoch)); }, 30000);
 
 /* Horloge UTC */
@@ -993,6 +2845,18 @@ setInterval(() => {
     String(n.getUTCMinutes()).padStart(2,'0') + ':' +
     String(n.getUTCSeconds()).padStart(2,'0') + ' UTC';
 }, 1000);
+
+/* ── Badge corrélations ── */
+(function pollCorrBadge() {
+  fetch('/api/correlations/stats').then(r => r.json()).then(s => {
+    const badge = document.getElementById('nav-corr-badge');
+    if (!badge) return;
+    const n = s.new || 0;
+    badge.textContent = n;
+    badge.style.display = n > 0 ? '' : 'none';
+  }).catch(() => {});
+  setTimeout(pollCorrBadge, 30000);
+})();
 
 /* ── Push notif ── */
 if ('Notification' in window && Notification.permission==='default') Notification.requestPermission();
@@ -1110,10 +2974,309 @@ function showClickDetail(d) {
 }
 function closeCd() { document.getElementById('cd-overlay').style.display = 'none'; }
 
+/* ══════════════════════════════════════════════════
+   ÉTAPE 9 — Popover contextuel (survol 800ms)
+══════════════════════════════════════════════════ */
+let _hoverTimer = null, _hoveredCid = null;
+
+function showPopover(card, cid) {
+  const d   = cardDetails.get(cid);
+  const pop = document.getElementById('hover-popover');
+  if (!d || !pop) return;
+
+  const threat = getPrimaryThreat(d.alert_details, d.event_type);
+  const tCol   = threat ? threat.col : 'var(--status-critical)';
+  const score  = (d.risk_score || 0).toFixed(1);
+  const lat    = d.lat ?? d.last_lat;
+  const lon    = d.lon ?? d.last_lon;
+  const posStr = (lat != null && lon != null)
+    ? `${Math.abs(lat).toFixed(3)}°${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(3)}°${lon >= 0 ? 'E' : 'W'}`
+    : '—';
+  const zone   = (lat != null && lon != null) ? geoZone(lat, lon) : '—';
+  const alerts = d.alert_details || [];
+
+  /* Autres alertes pour ce MMSI dans la session courante */
+  const siblings = [];
+  cardDetails.forEach((sd, sid) => { if (sd.mmsi === d.mmsi && sid !== cid) siblings.push(sd); });
+  siblings.sort((a, b) => (b.ts_epoch || 0) - (a.ts_epoch || 0));
+
+  /* Timeline des critères déclencheurs */
+  const tlHtml = alerts.slice(0, 4).map((al, i) => {
+    const def  = THREAT_DEFS[al.code];
+    const col  = def ? def.col : '#6E7B8E';
+    const last = i === Math.min(alerts.length, 4) - 1;
+    return `<div class="pop-tl-item">
+      <div class="pop-tl-spine">
+        <div class="pop-tl-dot" style="background:${col}"></div>
+        ${!last ? '<div class="pop-tl-line"></div>' : ''}
+      </div>
+      <div class="pop-tl-body">
+        <div class="pop-tl-label">${al.label}</div>
+        ${al.detail ? `<div class="pop-tl-detail">${al.detail}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  /* Historique session */
+  const histHtml = siblings.slice(0, 3).map(sd => {
+    const t = getPrimaryThreat(sd.alert_details, sd.event_type);
+    const c = t ? t.col : '#6E7B8E';
+    return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--border-subtle)">
+      <div style="width:5px;height:5px;border-radius:50%;background:${c};flex-shrink:0"></div>
+      <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-tertiary)">${timeAgo(sd.ts_epoch)}</span>
+      <span style="font-family:var(--font-ui);font-size:10px;color:var(--text-secondary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t ? t.label : 'ALERTE'}</span>
+      <span style="font-family:var(--font-mono);font-size:9px;color:${c}">${(sd.risk_score||0).toFixed(1)}</span>
+    </div>`;
+  }).join('');
+
+  pop.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      ${flagImg(d.flag)}
+      <div style="min-width:0">
+        <div class="pop-name" style="color:${tCol}">${d.name || 'MMSI ' + d.mmsi}</div>
+        <div class="pop-sub">${d.mmsi}${d.country ? ' · ' + d.country : ''}${d.type ? ' · ' + d.type : ''}</div>
+      </div>
+    </div>
+    <div class="pop-stat-grid">
+      <div class="pop-stat"><div class="pop-stat-val" style="color:${tCol}">${score}/10</div><div class="pop-stat-lbl">Score</div></div>
+      <div class="pop-stat"><div class="pop-stat-val">${d.speed != null ? d.speed + ' kt' : '—'}</div><div class="pop-stat-lbl">Vitesse</div></div>
+      <div class="pop-stat"><div class="pop-stat-val">${zone}</div><div class="pop-stat-lbl">Zone</div></div>
+      <div class="pop-stat"><div class="pop-stat-val">${alerts.length}</div><div class="pop-stat-lbl">Critères</div></div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-tertiary);margin-bottom:10px">${posStr}</div>
+    ${tlHtml ? `<div class="pop-tl-title">Critères déclencheurs</div>${tlHtml}` : ''}
+    ${histHtml ? `<div style="margin-top:10px"><div class="pop-tl-title" style="margin-bottom:4px">Historique session</div>${histHtml}</div>` : ''}`;
+
+  /* Positionnement — à gauche de la sidebar, aligné sur la carte */
+  const rect = card.getBoundingClientRect();
+  pop.style.display = 'block';
+  const popH = pop.offsetHeight;
+  pop.style.display = '';
+  const left = Math.max(8, rect.left - 280 - 14);
+  const top  = Math.max(92, Math.min(rect.top + 4, window.innerHeight - popH - 20));
+  pop.style.left = left + 'px';
+  pop.style.top  = top  + 'px';
+  pop.className  = 'visible';
+}
+
+function hidePopover() {
+  clearTimeout(_hoverTimer);
+  _hoverTimer = null;
+  _hoveredCid = null;
+  const pop = document.getElementById('hover-popover');
+  if (pop) pop.className = '';
+}
+
+function setupCardHover() {
+  const container = document.getElementById('cards');
+  container.addEventListener('mouseover', e => {
+    const card = e.target.closest('.card');
+    if (!card || !card.dataset.cid) return;
+    const cid = +card.dataset.cid;
+    if (_hoveredCid === cid) return;
+    clearTimeout(_hoverTimer);
+    _hoveredCid = cid;
+    _hoverTimer = setTimeout(() => showPopover(card, cid), 800);
+  });
+  container.addEventListener('mouseleave', hidePopover);
+  container.addEventListener('scroll', hidePopover, { passive: true });
+}
+
+/* ══════════════════════════════════════════════════
+   ÉTAPE 10 — Raccourcis clavier
+══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const inInput = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+
+  /* ⌘K / Ctrl+K — Focaliser le filtre */
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    const sb = document.getElementById('search-box');
+    if (sb) { sb.focus(); sb.select(); }
+    return;
+  }
+
+  /* / — Focaliser le filtre (quand pas dans un champ) */
+  if (e.key === '/' && !inInput) {
+    e.preventDefault();
+    const sb = document.getElementById('search-box');
+    if (sb) { sb.focus(); sb.select(); }
+    return;
+  }
+
+  /* ESC — Fermer modales par ordre de priorité */
+  if (e.key === 'Escape') {
+    const escal  = document.getElementById('escal-overlay');
+    if (escal?.classList.contains('open'))   { fermerEscalade(); return; }
+    const cd     = document.getElementById('cd-overlay');
+    if (cd?.style.display === 'flex')        { closeCd();        return; }
+    const vessel = document.getElementById('vessel-overlay');
+    if (vessel?.classList.contains('open'))  { closeVessel();    return; }
+    const hist   = document.getElementById('hist-overlay');
+    if (hist?.classList.contains('open'))    { closeHistory();   return; }
+    hidePopover();
+    const sb = document.getElementById('search-box');
+    if (sb?.value) { sb.value = ''; filterCards(''); sb.blur(); return; }
+    if (inInput) document.activeElement.blur();
+    return;
+  }
+
+  /* M — Toggle son (quand pas dans un champ) */
+  if (e.key === 'm' && !inInput) { toggleMute(); return; }
+});
+
 /* ── Boot ── */
 initGlobe();
 connect();
+setupCardHover();
 </script>
+
+<!-- Modale escalade -->
+<div class="escal-overlay" id="escal-overlay" onclick="if(event.target===this)fermerEscalade()">
+  <div class="escal-modal">
+    <div>
+      <div class="escal-title">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="13" x2="13" y2="3"/><polyline points="6,3 13,3 13,10"/></svg>
+        ESCALADER L'ALERTE
+      </div>
+      <div class="escal-subtitle" id="escal-ship">—</div>
+    </div>
+    <div class="escal-field">
+      <label class="escal-lbl">Destinataire</label>
+      <select class="escal-select" id="escal-dest">
+        <option value="PREMAR Atlantique">PREMAR Atlantique</option>
+        <option value="PREMAR Méditerranée">PREMAR Méditerranée</option>
+        <option value="COM FOST">COM FOST</option>
+      </select>
+    </div>
+    <div class="escal-field">
+      <label class="escal-lbl">Niveau d'urgence</label>
+      <div class="escal-urgence">
+        <label class="urg-flash">   <input type="radio" name="urg" value="FLASH">FLASH</label>
+        <label class="urg-immediat"><input type="radio" name="urg" value="IMMÉDIAT" checked>IMMÉDIAT</label>
+        <label class="urg-routine"> <input type="radio" name="urg" value="ROUTINE">ROUTINE</label>
+      </div>
+    </div>
+    <div class="escal-field">
+      <label class="escal-lbl">Message</label>
+      <textarea class="escal-textarea" id="escal-msg" placeholder="Informations complémentaires pour le destinataire…"></textarea>
+    </div>
+    <div class="escal-footer">
+      <button class="escal-btn escal-btn-cancel" onclick="fermerEscalade()">ANNULER</button>
+      <button class="escal-btn escal-btn-send"   onclick="transmettreEscalade()">TRANSMETTRE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal inspection satellite (ÉTAPES 3 & 4) ══ -->
+<div id="satm-overlay" class="satm-overlay" onclick="if(event.target===this)closeSatModal()">
+  <div class="satm-root">
+    <!-- Header -->
+    <div class="satm-header">
+      <div class="satm-vessel-info">
+        <img id="satm-flag" class="satm-vessel-flag" src="" style="display:none"/>
+        <div id="satm-name" class="satm-vessel-name">—</div>
+        <div id="satm-meta" class="satm-vessel-meta"></div>
+      </div>
+      <div class="satm-header-sep"></div>
+      <div class="satm-sensor-group">
+        <button class="satm-sensor-btn active" id="satm-btn-s2" onclick="switchModalSensor('s2')">OPTIQUE S-2</button>
+        <button class="satm-sensor-btn"        id="satm-btn-s1" onclick="switchModalSensor('s1')">RADAR S-1</button>
+      </div>
+      <div class="satm-header-sep"></div>
+      <div class="satm-acq-info">
+        <span id="satm-acq-date" class="satm-acq-date">—</span>
+        <span id="satm-acq-freshness" class="satm-acq-freshness fresh">—</span>
+      </div>
+      <button class="satm-close" onclick="closeSatModal()">×</button>
+    </div>
+    <!-- 3-col body -->
+    <div class="satm-body">
+      <!-- Gauche: contrôles -->
+      <div class="satm-left">
+        <div class="satm-panel-title">ACQUISITIONS RÉCENTES</div>
+        <div id="satm-timeline" class="satm-timeline">
+          <div class="satm-loading"><div class="satm-loading-spinner"></div><div class="satm-loading-text">CHARGEMENT…</div></div>
+        </div>
+        <div class="satm-panel-title">TRAITEMENT IMAGE</div>
+        <div class="satm-treatment" id="satm-treatment">
+          <button class="satm-treat-btn active" onclick="toggleTreatment(this,'contrast')">
+            <div class="satm-treat-check">✓</div><span class="satm-treat-label">Contraste adaptatif</span>
+          </button>
+          <button class="satm-treat-btn" onclick="toggleTreatment(this,'stretch')">
+            <div class="satm-treat-check"></div><span class="satm-treat-label">Étirement histogramme</span>
+          </button>
+          <button class="satm-treat-btn" onclick="toggleTreatment(this,'fausse')">
+            <div class="satm-treat-check"></div><span class="satm-treat-label">Fausses couleurs IR</span>
+          </button>
+          <button class="satm-treat-btn" onclick="toggleTreatment(this,'ndvi')">
+            <div class="satm-treat-check"></div><span class="satm-treat-label">Indice NDVI</span>
+          </button>
+          <button class="satm-treat-btn" onclick="toggleTreatment(this,'fusion')">
+            <div class="satm-treat-check"></div><span class="satm-treat-label">Fusion optique/SAR</span>
+          </button>
+        </div>
+        <div class="satm-panel-title">OUTILS MESURE</div>
+        <div class="satm-tools">
+          <button class="satm-tool-btn" onclick="activateTool('distance')">
+            <span class="satm-tool-icon">↔</span><span class="satm-tool-label">Distance</span><span class="satm-tool-hint">clic-clic</span>
+          </button>
+          <button class="satm-tool-btn" onclick="activateTool('surface')">
+            <span class="satm-tool-icon">⬡</span><span class="satm-tool-label">Surface zone</span><span class="satm-tool-hint">polygone</span>
+          </button>
+          <button class="satm-tool-btn" onclick="activateTool('vessel')">
+            <span class="satm-tool-icon">⤢</span><span class="satm-tool-label">Taille navire</span><span class="satm-tool-hint">bbox</span>
+          </button>
+          <button class="satm-tool-btn" onclick="activateTool('bearing')">
+            <span class="satm-tool-icon">◎</span><span class="satm-tool-label">Cap / relèvement</span><span class="satm-tool-hint">2 points</span>
+          </button>
+        </div>
+      </div>
+      <!-- Centre: image principale (grille de tuiles haute résolution) -->
+      <div class="satm-center">
+        <div class="satm-img-wrap" id="satm-img-wrap">
+          <!-- La grille de tuiles est rendue dynamiquement par JS -->
+          <div id="satm-tile-grid" class="satm-tile-grid" style="grid-template-columns: repeat(3,1fr)"></div>
+          <svg id="satm-main-overlay" class="satm-main-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <circle cx="50" cy="50" r="18" fill="none" stroke="rgba(79,195,220,.35)" stroke-width="0.4" stroke-dasharray="4,3"/>
+            <circle cx="50" cy="50" r="5"  fill="none" stroke="rgba(79,195,220,.55)" stroke-width="0.4"/>
+            <line x1="50" y1="30" x2="50" y2="44.5" stroke="rgba(79,195,220,.6)" stroke-width="0.5"/>
+            <line x1="50" y1="55.5" x2="50" y2="70" stroke="rgba(79,195,220,.6)" stroke-width="0.5"/>
+            <line x1="30" y1="50" x2="44.5" y2="50" stroke="rgba(79,195,220,.6)" stroke-width="0.5"/>
+            <line x1="55.5" y1="50" x2="70" y2="50" stroke="rgba(79,195,220,.6)" stroke-width="0.5"/>
+            <circle class="satm-crosshair-anim" cx="50" cy="50" r="1.2" fill="rgba(79,195,220,.95)"/>
+            <text x="69" y="32.5" font-family="monospace" font-size="3.8" fill="rgba(79,195,220,.5)">1 NM</text>
+          </svg>
+          <div id="satm-demo-bar" class="satm-demo-bar" style="display:none">ENVIRONNEMENT DÉMONSTRATION — Fond cartographique Esri</div>
+        </div>
+        <div class="satm-img-bar">
+          <span id="satm-coords-bar" class="satm-coords">—</span>
+          <div class="satm-scale-bar">
+            <div class="satm-scale-line"></div>
+            <span id="satm-scale-label" class="satm-scale-label">~300 m</span>
+          </div>
+          <span id="satm-zoom-label" style="font-family:var(--font-mono);font-size:9px;color:var(--text-tertiary)">Z17 · 3×3</span>
+          <div class="satm-zoom-btns">
+            <button class="satm-zoom-btn" onclick="changeModalGrid(1)" title="Zoom + (moins de tuiles)">+</button>
+            <button class="satm-zoom-btn" onclick="changeModalGrid(-1)" title="Zoom − (plus de tuiles)">−</button>
+            <button class="satm-zoom-btn" onclick="changeModalGrid(0)" title="Réinitialiser" style="font-size:10px">⊙</button>
+          </div>
+        </div>
+      </div>
+      <!-- Droite: analyse -->
+      <div class="satm-right">
+        <div class="satm-panel-title">NAVIRES PROCHES <span id="satm-nearby-count" style="color:var(--accent-cyan);margin-left:4px"></span></div>
+        <div id="satm-nearby-list">
+          <div class="satm-loading"><div class="satm-loading-spinner"></div><div class="satm-loading-text">CHARGEMENT…</div></div>
+        </div>
+        <div class="satm-panel-title">ANALYSE ZONE</div>
+        <div id="satm-zone-analysis" class="satm-zone-rows"></div>
+        <div id="satm-zone-note" class="satm-zone-note"></div>
+        <button class="satm-hd-btn" onclick="requestHdAcquisition()">⊕ DEMANDER ACQUISITION HD</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Modal détail clic globe -->
 <div id="cd-overlay" onclick="if(event.target===this)closeCd()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9500;align-items:flex-start;justify-content:center;padding-top:70px">

@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>MICA Center — Corrélations Multi-Événements</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-void:        #05070A;
+  --bg-base:        #0A0E14;
+  --bg-panel:       #0F141C;
+  --bg-elevated:    #151B26;
+  --bg-hover:       #1C2330;
+  --border-subtle:  #1F2733;
+  --border-default: #2A3441;
+  --border-strong:  #3A4555;
+  --text-primary:   #E6EDF5;
+  --text-secondary: #8B97A8;
+  --text-tertiary:  #5A6678;
+  --accent-primary: #D4A24C;
+  --accent-cyan:    #4FC3DC;
+  --status-critical:#E5484D;
+  --status-warning: #F5A623;
+  --status-ok:      #2EB872;
+  --status-dark:    #6E7B8E;
+  --font-ui:   'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+*,*::before,*::after { box-sizing: border-box; margin:0; padding:0; }
+html,body { width:100%; height:100%; overflow:hidden; background:var(--bg-void); }
+body { font-family:var(--font-ui); color:var(--text-primary); -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; }
+
+/* ── Bandeau classification ── */
+.classif { position:fixed; left:0; right:0; height:18px; z-index:9999;
+  background:var(--status-warning); display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:9px; font-weight:700; letter-spacing:.18em;
+  color:var(--bg-void); }
+.classif.top { top:0; }
+.classif.bot { bottom:0; }
+
+/* ── Topbar ── */
+.topbar {
+  position:fixed; top:18px; left:0; right:0; height:52px; z-index:500;
+  background:var(--bg-panel); border-bottom:1px solid var(--border-subtle);
+  display:flex; align-items:center; gap:0; padding:0 16px;
+}
+.topbar-brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.topbar-logo { width:28px; height:28px; }
+.topbar-title { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-primary); }
+.topbar-subtitle { font-size:9px; font-family:var(--font-mono); color:var(--accent-primary); letter-spacing:.12em; }
+.topbar-sep { width:1px; height:28px; background:var(--border-subtle); margin:0 16px; flex-shrink:0; }
+
+.topbar-nav { display:flex; gap:2px; flex-shrink:0; }
+.nav-btn { padding:5px 11px; border-radius:4px; font-size:10px; font-weight:600;
+  letter-spacing:.07em; text-transform:uppercase; text-decoration:none;
+  color:var(--text-tertiary); background:none; border:none; cursor:pointer; transition:all 80ms; }
+.nav-btn:hover { background:var(--bg-elevated); color:var(--text-secondary); }
+.nav-btn.active { background:rgba(79,195,220,.12); color:var(--accent-cyan); }
+
+.topbar-stats { display:flex; align-items:center; gap:16px; margin-left:auto; }
+.tstat { display:flex; flex-direction:column; align-items:flex-end; }
+.tstat-val { font-family:var(--font-mono); font-size:16px; font-weight:700; line-height:1; }
+.tstat-lbl { font-size:8px; letter-spacing:.1em; color:var(--text-tertiary); margin-top:1px; }
+.tstat-val.crit { color:var(--status-critical); }
+.tstat-val.warn { color:var(--status-warning); }
+.tstat-val.cyan { color:var(--accent-cyan); }
+
+/* ── Layout principal ── */
+.main-layout {
+  position:fixed; top:calc(18px + 52px); bottom:18px; left:0; right:0;
+  display:flex;
+}
+
+/* ── Panneau gauche — liste corrélations ── */
+.corr-list-panel {
+  width:360px; flex-shrink:0;
+  display:flex; flex-direction:column;
+  background:var(--bg-base);
+  border-right:1px solid var(--border-subtle);
+}
+.clp-filters {
+  display:flex; flex-direction:column; gap:0;
+  border-bottom:1px solid var(--border-subtle);
+  flex-shrink:0;
+}
+.clp-filter-row {
+  display:flex; align-items:center; gap:6px;
+  padding:8px 12px; border-bottom:1px solid var(--border-subtle);
+}
+.clp-filter-row:last-child { border-bottom:none; }
+.filter-label { font-size:9px; font-family:var(--font-mono); color:var(--text-tertiary);
+  letter-spacing:.1em; flex-shrink:0; width:64px; }
+.filter-chips { display:flex; gap:4px; flex-wrap:wrap; }
+.chip {
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.07em;
+  padding:2px 7px; border-radius:2px; cursor:pointer;
+  background:var(--bg-elevated); border:1px solid var(--border-default);
+  color:var(--text-tertiary); transition:all 80ms;
+}
+.chip.active { background:rgba(79,195,220,.15); border-color:var(--accent-cyan); color:var(--accent-cyan); }
+.chip.pat-crit.active { background:rgba(229,72,77,.12); border-color:var(--status-critical); color:var(--status-critical); }
+.chip.pat-warn.active { background:rgba(245,166,35,.12); border-color:var(--status-warning); color:var(--status-warning); }
+.conf-range { flex:1; accent-color:var(--accent-cyan); cursor:pointer; }
+.conf-val { font-family:var(--font-mono); font-size:9px; color:var(--accent-cyan); flex-shrink:0; width:34px; text-align:right; }
+
+.clp-count { padding:6px 12px; font-size:9px; font-family:var(--font-mono);
+  color:var(--text-tertiary); border-bottom:1px solid var(--border-subtle); flex-shrink:0; }
+
+.clp-scroll { flex:1; overflow-y:auto; }
+.clp-scroll::-webkit-scrollbar { width:4px; }
+.clp-scroll::-webkit-scrollbar-track { background:transparent; }
+.clp-scroll::-webkit-scrollbar-thumb { background:var(--border-default); border-radius:2px; }
+
+/* ── Carte corrélation ── */
+.corr-card {
+  padding:10px 12px; border-bottom:1px solid var(--border-subtle);
+  cursor:pointer; transition:background 80ms;
+  border-left:3px solid transparent;
+}
+.corr-card:hover { background:var(--bg-elevated); }
+.corr-card.selected { background:rgba(79,195,220,.06); border-left-color:var(--accent-cyan); }
+.corr-card.sev-critical { border-left-color:var(--status-critical); }
+.corr-card.sev-warning  { border-left-color:var(--status-warning); }
+.corr-card.sev-critical.selected { background:rgba(229,72,77,.07); }
+.corr-card.sev-warning.selected  { background:rgba(245,166,35,.07); }
+
+.cc-header { display:flex; align-items:center; gap:6px; margin-bottom:5px; }
+.cc-pattern { font-size:8px; font-weight:700; font-family:var(--font-mono); letter-spacing:.08em;
+  padding:2px 6px; border-radius:2px; flex-shrink:0; }
+.cc-pattern.critical { background:rgba(229,72,77,.15); color:var(--status-critical); border:1px solid rgba(229,72,77,.3); }
+.cc-pattern.warning  { background:rgba(245,166,35,.12); color:var(--status-warning);  border:1px solid rgba(245,166,35,.3); }
+.cc-label { font-size:11px; font-weight:600; color:var(--text-primary); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cc-conf { font-family:var(--font-mono); font-size:11px; font-weight:700; flex-shrink:0; }
+.cc-conf.high { color:var(--status-critical); }
+.cc-conf.med  { color:var(--status-warning); }
+.cc-conf.low  { color:var(--status-dark); }
+
+.cc-desc { font-size:10px; color:var(--text-secondary); line-height:1.45; margin-bottom:5px; }
+.cc-meta { display:flex; align-items:center; gap:8px; }
+.cc-mmsi-list { display:flex; gap:3px; flex:1; flex-wrap:wrap; }
+.cc-mmsi { font-family:var(--font-mono); font-size:8px; color:var(--text-tertiary);
+  background:var(--bg-elevated); border:1px solid var(--border-subtle);
+  padding:1px 4px; border-radius:1px; }
+.cc-zone { font-size:8px; font-family:var(--font-mono); color:var(--accent-primary); flex-shrink:0; }
+.cc-ts { font-size:8px; font-family:var(--font-mono); color:var(--text-tertiary); flex-shrink:0; }
+.cc-status-badge {
+  font-size:7px; font-family:var(--font-mono); font-weight:700; letter-spacing:.1em;
+  padding:1px 5px; border-radius:1px; flex-shrink:0;
+}
+.cc-status-badge.new       { background:rgba(79,195,220,.15); color:var(--accent-cyan); }
+.cc-status-badge.reviewed  { background:rgba(110,123,142,.15); color:var(--status-dark); }
+.cc-status-badge.confirmed { background:rgba(46,184,114,.15); color:var(--status-ok); }
+.cc-status-badge.dismissed { background:rgba(90,102,120,.1); color:var(--text-tertiary); }
+
+/* ── Panneau central — graphe D3 ── */
+.graph-panel {
+  flex:1; display:flex; flex-direction:column;
+  background:var(--bg-void); position:relative; overflow:hidden;
+}
+.graph-toolbar {
+  display:flex; align-items:center; gap:8px;
+  padding:7px 14px; background:var(--bg-panel);
+  border-bottom:1px solid var(--border-subtle); flex-shrink:0;
+}
+.graph-toolbar-title { font-size:9px; font-family:var(--font-mono); letter-spacing:.12em;
+  color:var(--text-tertiary); }
+.graph-tb-btn {
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.07em;
+  padding:3px 8px; border-radius:2px; cursor:pointer;
+  background:var(--bg-elevated); border:1px solid var(--border-default);
+  color:var(--text-secondary); transition:all 80ms;
+}
+.graph-tb-btn:hover { border-color:var(--accent-cyan); color:var(--accent-cyan); }
+.graph-empty {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:12px; pointer-events:none;
+}
+.graph-empty-icon { font-size:36px; opacity:.12; }
+.graph-empty-text { font-family:var(--font-mono); font-size:10px; color:var(--text-tertiary);
+  letter-spacing:.12em; }
+#graph-svg { width:100%; height:100%; }
+
+/* Légende graphe */
+.graph-legend {
+  position:absolute; bottom:12px; left:12px;
+  display:flex; flex-direction:column; gap:5px;
+  pointer-events:none;
+}
+.gl-row { display:flex; align-items:center; gap:6px; }
+.gl-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.gl-line { width:20px; height:2px; flex-shrink:0; }
+.gl-label { font-family:var(--font-mono); font-size:8px; color:var(--text-tertiary); }
+
+/* ── Panneau détail droit ── */
+.detail-panel {
+  width:0; flex-shrink:0; overflow:hidden;
+  transition:width 200ms ease-out;
+  background:var(--bg-base);
+  border-left:1px solid var(--border-subtle);
+  display:flex; flex-direction:column;
+}
+.detail-panel.open { width:320px; }
+
+.dp-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-bottom:1px solid var(--border-subtle); flex-shrink:0;
+}
+.dp-title { font-size:11px; font-weight:700; font-family:var(--font-mono);
+  letter-spacing:.08em; color:var(--text-primary); text-transform:uppercase; }
+.dp-close { background:none; border:none; cursor:pointer; font-size:16px;
+  color:var(--text-tertiary); line-height:1; padding:2px; }
+.dp-close:hover { color:var(--text-primary); }
+
+.dp-body { flex:1; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:12px; }
+.dp-body::-webkit-scrollbar { width:4px; }
+.dp-body::-webkit-scrollbar-thumb { background:var(--border-default); border-radius:2px; }
+
+.dp-section-title {
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.12em;
+  color:var(--text-tertiary); text-transform:uppercase;
+  padding-bottom:5px; border-bottom:1px solid var(--border-subtle); margin-bottom:6px;
+}
+.dp-conf-row { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+.dp-conf-val { font-family:var(--font-mono); font-size:22px; font-weight:700; }
+.dp-conf-bar-wrap { flex:1; height:5px; background:var(--bg-elevated); border-radius:2px; overflow:hidden; }
+.dp-conf-bar { height:100%; border-radius:2px; }
+
+.dp-desc { font-size:11px; color:var(--text-secondary); line-height:1.55; }
+
+.dp-vessel-row {
+  display:flex; align-items:center; gap:8px;
+  padding:6px 8px; background:var(--bg-elevated); border-radius:3px;
+  border:1px solid var(--border-subtle);
+}
+.dp-vessel-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.dp-vessel-info { flex:1; min-width:0; }
+.dp-vessel-mmsi { font-family:var(--font-mono); font-size:10px; color:var(--text-primary); }
+.dp-vessel-name { font-size:10px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dp-vessel-pos  { font-family:var(--font-mono); font-size:8px; color:var(--text-tertiary); margin-top:1px; }
+
+.dp-kv-row { display:flex; justify-content:space-between; align-items:center;
+  padding:4px 0; border-bottom:1px solid rgba(31,39,51,.5); }
+.dp-kv-row:last-child { border-bottom:none; }
+.dp-kv-key { font-size:10px; color:var(--text-tertiary); }
+.dp-kv-val { font-family:var(--font-mono); font-size:10px; color:var(--text-secondary); text-align:right; }
+
+.dp-actions { display:flex; gap:5px; flex-wrap:wrap; margin-top:4px; }
+.dp-action-btn {
+  flex:1; min-width:80px; padding:6px 10px; border-radius:3px; cursor:pointer;
+  font-family:var(--font-mono); font-size:8px; font-weight:700; letter-spacing:.08em;
+  border:1px solid; transition:all 100ms; text-align:center;
+}
+.dp-action-btn.confirm  { background:rgba(46,184,114,.1); border-color:rgba(46,184,114,.35); color:var(--status-ok); }
+.dp-action-btn.dismiss  { background:rgba(90,102,120,.1); border-color:rgba(90,102,120,.3); color:var(--text-tertiary); }
+.dp-action-btn.review   { background:rgba(79,195,220,.1); border-color:rgba(79,195,220,.3); color:var(--accent-cyan); }
+.dp-action-btn:hover.confirm { background:rgba(46,184,114,.2); }
+.dp-action-btn:hover.dismiss { background:rgba(90,102,120,.18); color:var(--text-secondary); }
+.dp-action-btn:hover.review  { background:rgba(79,195,220,.18); }
+
+/* ── Empty & loading states ── */
+.list-empty { display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:40px 20px; color:var(--text-tertiary); }
+.list-empty-icon { font-size:28px; opacity:.2; }
+.list-empty-text { font-family:var(--font-mono); font-size:9px; letter-spacing:.1em; text-align:center; }
+
+/* ── Toast ── */
+.toast {
+  position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+  font-family:var(--font-mono); font-size:10px; font-weight:700; letter-spacing:.1em;
+  padding:7px 18px; border-radius:3px; z-index:9000; pointer-events:none;
+  background:var(--bg-elevated); border:1px solid var(--border-strong);
+  color:var(--text-primary); opacity:0; transition:opacity 200ms;
+}
+.toast.show { opacity:1; }
+
+/* ── Scrollbar global ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border-default); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<div class="classif top">DIFFUSION RESTREINTE — MICA CENTER — USAGE OPÉRATIONNEL UNIQUEMENT</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <svg class="topbar-logo" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="13" stroke="#D4A24C" stroke-width="1.5"/>
+      <circle cx="14" cy="14" r="4" fill="#D4A24C" opacity=".9"/>
+      <circle cx="14" cy="14" r="8.5" stroke="#D4A24C" stroke-width=".8" stroke-dasharray="3,2.5" opacity=".45"/>
+      <line x1="14" y1="1" x2="14" y2="6"  stroke="#D4A24C" stroke-width="1.2" opacity=".6"/>
+      <line x1="14" y1="22" x2="14" y2="27" stroke="#D4A24C" stroke-width="1.2" opacity=".6"/>
+      <line x1="1"  y1="14" x2="6"  y2="14" stroke="#D4A24C" stroke-width="1.2" opacity=".6"/>
+      <line x1="22" y1="14" x2="27" y2="14" stroke="#D4A24C" stroke-width="1.2" opacity=".6"/>
+    </svg>
+    <div>
+      <div class="topbar-title">MICA Center</div>
+      <div class="topbar-subtitle">Corrélation Multi-Événements</div>
+    </div>
+  </div>
+  <div class="topbar-sep"></div>
+  <nav class="topbar-nav">
+    <a href="dashboard.html"           class="nav-btn">Globe</a>
+    <a href="dashboard_alertes.html"   class="nav-btn">Alertes</a>
+    <a href="dashboard_correlations.html" class="nav-btn active">Corrélations</a>
+    <a href="stats.html"               class="nav-btn">Stats</a>
+  </nav>
+  <div class="topbar-stats">
+    <div class="tstat"><span id="ts-new"   class="tstat-val crit">—</span><span class="tstat-lbl">NOUVELLES</span></div>
+    <div class="tstat"><span id="ts-high"  class="tstat-val warn">—</span><span class="tstat-lbl">CONF ≥75%</span></div>
+    <div class="tstat"><span id="ts-total" class="tstat-val cyan">—</span><span class="tstat-lbl">TOTAL</span></div>
+  </div>
+</div>
+
+<!-- Layout -->
+<div class="main-layout">
+
+  <!-- Panneau gauche -->
+  <div class="corr-list-panel">
+    <div class="clp-filters">
+      <div class="clp-filter-row">
+        <span class="filter-label">STATUT</span>
+        <div class="filter-chips" id="filter-status">
+          <button class="chip active" data-val="">TOUS</button>
+          <button class="chip" data-val="new">NOUVEAU</button>
+          <button class="chip" data-val="confirmed">CONFIRMÉ</button>
+          <button class="chip" data-val="reviewed">REVU</button>
+          <button class="chip" data-val="dismissed">ÉCARTÉ</button>
+        </div>
+      </div>
+      <div class="clp-filter-row">
+        <span class="filter-label">PATTERN</span>
+        <div class="filter-chips" id="filter-pattern">
+          <button class="chip active" data-val="">TOUS</button>
+          <button class="chip pat-crit" data-val="DARK_TO_DARK_PROXIMITY">STS</button>
+          <button class="chip pat-crit" data-val="DARK_REAPPEARANCE_NEAR_OTHER">RÉAPPAR.</button>
+          <button class="chip pat-warn" data-val="COORDINATED_LOITERING">LOITER</button>
+          <button class="chip pat-crit" data-val="SPOOFING_RING">SPOOF</button>
+          <button class="chip pat-warn" data-val="CASCADE_TEMPORELLE">CASCADE</button>
+        </div>
+      </div>
+      <div class="clp-filter-row">
+        <span class="filter-label">CONF MIN</span>
+        <input type="range" class="conf-range" id="filter-conf" min="0" max="100" value="0" step="5">
+        <span class="conf-val" id="conf-val-lbl">0%</span>
+      </div>
+    </div>
+    <div class="clp-count" id="clp-count">Chargement…</div>
+    <div class="clp-scroll" id="corr-list"></div>
+  </div>
+
+  <!-- Graphe D3 -->
+  <div class="graph-panel">
+    <div class="graph-toolbar">
+      <span class="graph-toolbar-title">GRAPHE DE RELATIONS</span>
+      <button class="graph-tb-btn" onclick="resetGraph()">⊙ CENTRER</button>
+      <button class="graph-tb-btn" onclick="togglePhysics()">⚙ PHYSIQUE</button>
+      <button class="graph-tb-btn" onclick="exportGraph()">↓ EXPORT</button>
+      <span style="margin-left:auto;font-family:var(--font-mono);font-size:8px;color:var(--text-tertiary)" id="graph-info">—</span>
+    </div>
+    <div id="graph-empty" class="graph-empty">
+      <div class="graph-empty-icon">⊗</div>
+      <div class="graph-empty-text">AUCUNE CORRÉLATION DISPONIBLE</div>
+      <div class="graph-empty-text" style="margin-top:4px;opacity:.5">Le moteur scanne toutes les 30 secondes</div>
+    </div>
+    <svg id="graph-svg"></svg>
+    <div class="graph-legend" id="graph-legend" style="display:none">
+      <div class="gl-row"><div class="gl-dot" style="background:var(--status-critical)"></div><span class="gl-label">Rendez-vous / Réapparition / Spoofing</span></div>
+      <div class="gl-row"><div class="gl-dot" style="background:var(--status-warning)"></div><span class="gl-label">Loitering / Cascade</span></div>
+      <div class="gl-row"><div class="gl-dot" style="background:var(--accent-cyan)"></div><span class="gl-label">Navire (nœud)</span></div>
+      <div class="gl-row"><div class="gl-line" style="background:linear-gradient(90deg,var(--status-critical),transparent)"></div><span class="gl-label">Lien corrélation (épaisseur = confiance)</span></div>
+    </div>
+  </div>
+
+  <!-- Détail -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="dp-header">
+      <span class="dp-title" id="dp-title">DÉTAIL CORRÉLATION</span>
+      <button class="dp-close" onclick="closeDetail()">×</button>
+    </div>
+    <div class="dp-body" id="dp-body"></div>
+  </div>
+
+</div>
+
+<div class="classif bot">DIFFUSION RESTREINTE — MICA CENTER — USAGE OPÉRATIONNEL UNIQUEMENT</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   MICA Center — Corrélations Multi-Événements
+   Vanilla JS + D3.js v7
+══════════════════════════════════════════════════════════ */
+
+const PATTERN_COLORS = {
+  DARK_TO_DARK_PROXIMITY:       'var(--status-critical)',
+  DARK_REAPPEARANCE_NEAR_OTHER: 'var(--status-critical)',
+  COORDINATED_LOITERING:        'var(--status-warning)',
+  FLOTTILLE_FANTOME:            'var(--status-critical)',
+  ROUTE_ABERRANTE:              'var(--status-warning)',
+  CASCADE_TEMPORELLE:           'var(--status-warning)',
+  SPOOFING_RING:                '#B44FDC',
+};
+
+const PATTERN_SHORT = {
+  DARK_TO_DARK_PROXIMITY:       'RDV-AIS',
+  DARK_REAPPEARANCE_NEAR_OTHER: 'RÉAPPAR',
+  COORDINATED_LOITERING:        'LOITER',
+  FLOTTILLE_FANTOME:            'FLOTTE',
+  ROUTE_ABERRANTE:              'ROUTE',
+  CASCADE_TEMPORELLE:           'CASCADE',
+  SPOOFING_RING:                'SPOOF',
+};
+
+// ── État ─────────────────────────────────────────────────────────────────────
+let allCorr       = [];
+let filtStatus    = '';
+let filtPattern   = '';
+let filtConfMin   = 0;
+let selectedId    = null;
+let physicsActive = true;
+let simulation    = null;
+
+// ── Filtres ───────────────────────────────────────────────────────────────────
+document.querySelectorAll('#filter-status .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#filter-status .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filtStatus = btn.dataset.val;
+    applyFilters();
+  });
+});
+document.querySelectorAll('#filter-pattern .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#filter-pattern .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filtPattern = btn.dataset.val;
+    applyFilters();
+  });
+});
+document.getElementById('filter-conf').addEventListener('input', function() {
+  filtConfMin = +this.value;
+  document.getElementById('conf-val-lbl').textContent = this.value + '%';
+  applyFilters();
+});
+
+// ── Fetch données ─────────────────────────────────────────────────────────────
+async function loadData() {
+  try {
+    const [corr, stats] = await Promise.all([
+      fetch('/api/correlations?limit=200').then(r => r.json()),
+      fetch('/api/correlations/stats').then(r => r.json()),
+    ]);
+    allCorr = corr;
+    document.getElementById('ts-new').textContent   = stats.new            ?? 0;
+    document.getElementById('ts-high').textContent  = stats.high_confidence ?? 0;
+    document.getElementById('ts-total').textContent = stats.total           ?? 0;
+    applyFilters();
+  } catch(e) {
+    document.getElementById('clp-count').textContent = 'Erreur de chargement';
+  }
+}
+
+function applyFilters() {
+  let data = allCorr.filter(c => {
+    if (filtStatus  && c.status       !== filtStatus)   return false;
+    if (filtPattern && c.pattern_code !== filtPattern)  return false;
+    if (c.confidence_pct < filtConfMin)                 return false;
+    return true;
+  });
+  renderList(data);
+  renderGraph(data);
+}
+
+// ── Rendu liste ───────────────────────────────────────────────────────────────
+function renderList(data) {
+  const el = document.getElementById('corr-list');
+  document.getElementById('clp-count').textContent =
+    `${data.length} corrélation${data.length !== 1 ? 's' : ''} — tri : confiance desc.`;
+
+  if (!data.length) {
+    el.innerHTML = `<div class="list-empty">
+      <div class="list-empty-icon">⊗</div>
+      <div class="list-empty-text">AUCUNE CORRÉLATION<br>CORRESPONDANT AUX FILTRES</div>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = data.map(c => {
+    const col     = PATTERN_COLORS[c.pattern_code] || 'var(--status-dark)';
+    const sev     = c.pattern_severity || 'warning';
+    const confCls = c.confidence_pct >= 75 ? 'high' : c.confidence_pct >= 50 ? 'med' : 'low';
+    const desc    = c.details?.description || c.pattern_label;
+    const ts      = c.ts_last ? new Date(c.ts_last).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+    const mmsiHtml = (c.involved_mmsi || []).slice(0,4).map(m =>
+      `<span class="cc-mmsi">${m}</span>`).join('') + (c.involved_mmsi?.length > 4 ? `<span class="cc-mmsi">+${c.involved_mmsi.length-4}</span>` : '');
+    return `<div class="corr-card sev-${sev}${selectedId===c.id?' selected':''}" data-id="${c.id}" onclick="selectCorr(${c.id})">
+      <div class="cc-header">
+        <span class="cc-pattern ${sev}" style="border-color:${col}20;background:${col}14;color:${col}">${PATTERN_SHORT[c.pattern_code]||c.pattern_code}</span>
+        <span class="cc-label">${c.pattern_label}</span>
+        <span class="cc-conf ${confCls}">${Math.round(c.confidence_pct)}%</span>
+      </div>
+      <div class="cc-desc">${desc}</div>
+      <div class="cc-meta">
+        <div class="cc-mmsi-list">${mmsiHtml}</div>
+        ${c.zone_name ? `<span class="cc-zone">${c.zone_name}</span>` : ''}
+        <span class="cc-status-badge ${c.status}">${c.status.toUpperCase()}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Sélection ─────────────────────────────────────────────────────────────────
+function selectCorr(id) {
+  selectedId = id;
+  document.querySelectorAll('.corr-card').forEach(c => {
+    c.classList.toggle('selected', +c.dataset.id === id);
+  });
+  const corr = allCorr.find(c => c.id === id);
+  if (corr) {
+    openDetail(corr);
+    highlightGraphNode(corr);
+  }
+}
+
+// ── Panneau détail ────────────────────────────────────────────────────────────
+function openDetail(c) {
+  const panel = document.getElementById('detail-panel');
+  panel.classList.add('open');
+  document.getElementById('dp-title').textContent = c.pattern_label.toUpperCase();
+
+  const col     = PATTERN_COLORS[c.pattern_code] || 'var(--status-dark)';
+  const confCls = c.confidence_pct >= 75 ? '#E5484D' : c.confidence_pct >= 50 ? '#F5A623' : '#6E7B8E';
+  const det     = c.details || {};
+
+  let html = `
+    <div>
+      <div class="dp-section-title">CONFIANCE</div>
+      <div class="dp-conf-row">
+        <span class="dp-conf-val" style="color:${confCls}">${Math.round(c.confidence_pct)}%</span>
+        <div class="dp-conf-bar-wrap">
+          <div class="dp-conf-bar" style="width:${c.confidence_pct}%;background:${confCls}"></div>
+        </div>
+      </div>
+      <div class="dp-desc">${det.description || c.pattern_label}</div>
+    </div>`;
+
+  // Navires impliqués
+  const vessels = _extractVessels(c);
+  if (vessels.length) {
+    html += `<div><div class="dp-section-title">NAVIRES IMPLIQUÉS (${vessels.length})</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+      ${vessels.map(v => `
+        <div class="dp-vessel-row">
+          <div class="dp-vessel-dot" style="background:${col}"></div>
+          <div class="dp-vessel-info">
+            <div class="dp-vessel-mmsi">${v.mmsi}</div>
+            ${v.name ? `<div class="dp-vessel-name">${v.name}</div>` : ''}
+            ${v.lat != null ? `<div class="dp-vessel-pos">${Math.abs(v.lat).toFixed(3)}°${v.lat>=0?'N':'S'} · ${Math.abs(v.lon).toFixed(3)}°${v.lon>=0?'E':'W'}</div>` : ''}
+          </div>
+        </div>`).join('')}
+      </div></div>`;
+  }
+
+  // Métadonnées
+  html += `<div><div class="dp-section-title">INFORMATIONS</div>
+    <div>
+      ${_kv('Pattern', PATTERN_SHORT[c.pattern_code] || c.pattern_code)}
+      ${c.zone_name ? _kv('Zone', c.zone_name) : ''}
+      ${det.dist_nm  != null ? _kv('Distance', det.dist_nm + ' NM') : ''}
+      ${det.delta_min != null ? _kv('Écart temporel', det.delta_min + ' min') : ''}
+      ${det.silence_h != null ? _kv('Durée silence', det.silence_h + 'h') : ''}
+      ${_kv('Première détection', _fmtTs(c.ts_first))}
+      ${_kv('Dernière activité', _fmtTs(c.ts_last))}
+      ${_kv('Statut', c.status.toUpperCase())}
+    </div></div>`;
+
+  // Actions
+  html += `<div><div class="dp-section-title">ACTIONS ANALYTIQUES</div>
+    <div class="dp-actions">
+      <button class="dp-action-btn confirm" onclick="updateStatus(${c.id},'confirmed')">✓ CONFIRMER</button>
+      <button class="dp-action-btn review"  onclick="updateStatus(${c.id},'reviewed')">◎ REVU</button>
+      <button class="dp-action-btn dismiss" onclick="updateStatus(${c.id},'dismissed')">✕ ÉCARTER</button>
+    </div></div>`;
+
+  document.getElementById('dp-body').innerHTML = html;
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('open');
+  selectedId = null;
+  document.querySelectorAll('.corr-card').forEach(c => c.classList.remove('selected'));
+}
+
+function _kv(k, v) {
+  return `<div class="dp-kv-row"><span class="dp-kv-key">${k}</span><span class="dp-kv-val">${v}</span></div>`;
+}
+function _fmtTs(s) {
+  if (!s) return '—';
+  try { return new Date(s).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+  catch(e) { return s; }
+}
+function _extractVessels(c) {
+  const det = c.details || {};
+  const vessels = [];
+  if (det.navire_1) vessels.push(det.navire_1);
+  if (det.navire_2) vessels.push(det.navire_2);
+  if (det.navire_revenu) vessels.push({mmsi: det.navire_revenu.mmsi, name: '—', lat: null, lon: null});
+  if (det.navires) det.navires.forEach(v => vessels.push(v));
+  if (!vessels.length) {
+    (c.involved_mmsi || []).forEach(m => vessels.push({mmsi: m, name: '—'}));
+  }
+  // Deduplicate
+  const seen = new Set();
+  return vessels.filter(v => { const k = String(v.mmsi); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// ── Mise à jour statut ────────────────────────────────────────────────────────
+async function updateStatus(id, status) {
+  try {
+    await fetch(`/api/correlations/${id}/status`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({status})
+    });
+    const c = allCorr.find(c => c.id === id);
+    if (c) { c.status = status; }
+    showToast(`Corrélation marquée : ${status.toUpperCase()}`);
+    applyFilters();
+    if (selectedId === id) openDetail(allCorr.find(c => c.id === id));
+  } catch(e) {
+    showToast('Erreur de mise à jour', true);
+  }
+}
+
+// ── Graphe D3.js ──────────────────────────────────────────────────────────────
+let svgSel, gSel, linkSel, nodeSel, labelSel;
+
+function renderGraph(data) {
+  const svg = document.getElementById('graph-svg');
+  const empty = document.getElementById('graph-empty');
+  const legend = document.getElementById('graph-legend');
+
+  d3.select('#graph-svg').selectAll('*').remove();
+
+  if (!data.length) {
+    empty.style.display = 'flex';
+    legend.style.display = 'none';
+    document.getElementById('graph-info').textContent = '—';
+    return;
+  }
+  empty.style.display  = 'none';
+  legend.style.display = '';
+
+  const W = svg.clientWidth  || 800;
+  const H = svg.clientHeight || 600;
+
+  // Construire nœuds + liens
+  const nodeMap = new Map();
+  const links   = [];
+
+  data.forEach(c => {
+    const mmsiArr = c.involved_mmsi || [];
+    mmsiArr.forEach(m => {
+      if (!nodeMap.has(m)) nodeMap.set(m, {id: m, count: 0, maxConf: 0, corrIds: []});
+      const n = nodeMap.get(m);
+      n.count++;
+      n.maxConf = Math.max(n.maxConf, c.confidence_pct);
+      n.corrIds.push(c.id);
+    });
+    // Un lien par paire dans le pattern
+    for (let i = 0; i < mmsiArr.length - 1; i++) {
+      for (let j = i + 1; j < mmsiArr.length; j++) {
+        links.push({
+          source:      mmsiArr[i],
+          target:      mmsiArr[j],
+          conf:        c.confidence_pct,
+          pattern:     c.pattern_code,
+          severity:    c.pattern_severity,
+          corrId:      c.id,
+        });
+      }
+    }
+  });
+
+  const nodes = Array.from(nodeMap.values());
+  document.getElementById('graph-info').textContent =
+    `${nodes.length} navires · ${links.length} liens · ${data.length} corrélations`;
+
+  svgSel = d3.select('#graph-svg');
+
+  // Defs : flèches + filtres glow
+  const defs = svgSel.append('defs');
+  defs.append('filter').attr('id','glow').html(`
+    <feGaussianBlur stdDeviation="2.5" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>`);
+
+  // Groupe principal (zoom/pan)
+  gSel = svgSel.append('g').attr('class','graph-g');
+
+  svgSel.call(d3.zoom()
+    .scaleExtent([0.2, 4])
+    .on('zoom', e => gSel.attr('transform', e.transform)));
+
+  // Liens
+  linkSel = gSel.selectAll('.link').data(links).enter().append('line')
+    .attr('class','link')
+    .attr('stroke', d => PATTERN_COLORS[d.pattern] || '#6E7B8E')
+    .attr('stroke-width', d => Math.max(1, d.conf / 30))
+    .attr('stroke-opacity', 0.55)
+    .attr('stroke-dasharray', d => d.severity === 'critical' ? 'none' : '4,3')
+    .style('cursor','pointer')
+    .on('click', (e, d) => selectCorr(d.corrId));
+
+  // Nœuds
+  const nodeGroups = gSel.selectAll('.node').data(nodes).enter().append('g')
+    .attr('class','node')
+    .style('cursor','pointer')
+    .call(d3.drag()
+      .on('start', dragStart)
+      .on('drag',  dragged)
+      .on('end',   dragEnd))
+    .on('click', (e, d) => {
+      const corrId = d.corrIds[0];
+      if (corrId != null) selectCorr(corrId);
+    });
+
+  nodeGroups.append('circle')
+    .attr('r', d => 6 + Math.min(d.count * 3, 14))
+    .attr('fill', '#4FC3DC')
+    .attr('fill-opacity', 0.18)
+    .attr('stroke', '#4FC3DC')
+    .attr('stroke-width', 1.5)
+    .attr('filter', 'url(#glow)');
+
+  // Anneau externe si haute confiance
+  nodeGroups.filter(d => d.maxConf >= 75).append('circle')
+    .attr('r', d => 6 + Math.min(d.count * 3, 14) + 4)
+    .attr('fill', 'none')
+    .attr('stroke', d => d.maxConf >= 85 ? '#E5484D' : '#F5A623')
+    .attr('stroke-width', 0.8)
+    .attr('stroke-dasharray', '3,2')
+    .attr('opacity', 0.55);
+
+  labelSel = nodeGroups.append('text')
+    .attr('dy', d => -(9 + Math.min(d.count * 3, 14)))
+    .attr('text-anchor','middle')
+    .attr('font-family','JetBrains Mono, monospace')
+    .attr('font-size', 9)
+    .attr('fill', '#8B97A8')
+    .text(d => d.id);
+
+  // Simulation force
+  simulation = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(100).strength(0.4))
+    .force('charge', d3.forceManyBody().strength(-280))
+    .force('center', d3.forceCenter(W/2, H/2))
+    .force('collision', d3.forceCollide(30))
+    .on('tick', ticked);
+
+  function ticked() {
+    linkSel
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    nodeGroups.attr('transform', d => `translate(${d.x},${d.y})`);
+  }
+}
+
+function dragStart(e, d) {
+  if (!e.active) simulation?.alphaTarget(0.3).restart();
+  d.fx = d.x; d.fy = d.y;
+}
+function dragged(e, d) { d.fx = e.x; d.fy = e.y; }
+function dragEnd(e, d) {
+  if (!e.active) simulation?.alphaTarget(0);
+  d.fx = null; d.fy = null;
+}
+
+function highlightGraphNode(c) {
+  if (!gSel) return;
+  gSel.selectAll('.node circle').attr('fill-opacity', d =>
+    (c.involved_mmsi || []).includes(d.id) ? 0.45 : 0.12);
+}
+
+function resetGraph() {
+  svgSel?.transition().duration(400)
+    .call(d3.zoom().transform, d3.zoomIdentity);
+}
+
+function togglePhysics() {
+  physicsActive = !physicsActive;
+  if (physicsActive) simulation?.restart();
+  else simulation?.stop();
+  showToast('Physique ' + (physicsActive ? 'activée' : 'désactivée'));
+}
+
+function exportGraph() {
+  const json = JSON.stringify(allCorr.filter(c => {
+    if (filtStatus  && c.status !== filtStatus)  return false;
+    if (filtPattern && c.pattern_code !== filtPattern) return false;
+    return c.confidence_pct >= filtConfMin;
+  }), null, 2);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([json], {type:'application/json'}));
+  a.download = `correlations_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Rafraîchissement auto ─────────────────────────────────────────────────────
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>

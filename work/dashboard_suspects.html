@@ -348,8 +348,8 @@ body::before {
   </div>
   <nav class="tb-nav">
     <a href="dashboard.html">Globe</a>
-    <a href="dashboard_suspects.html" class="active">Suspects</a>
     <a href="dashboard_alertes.html">Alertes <span id="nav-badge" style="display:none;background:var(--status-critical);color:#fff;border-radius:8px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:4px;vertical-align:middle">0</span></a>
+    <a href="dashboard_suspects.html" class="active">Suspects</a>
     <a href="dashboard_sts.html">STS</a>
     <a href="dashboard_dark.html">Dark AIS</a>
     <a href="stats.html">Stats</a>
@@ -469,19 +469,20 @@ function initGlobe() {
   }));
   const sc = viewer.scene;
   sc.backgroundColor = Cesium.Color.fromCssColorString('#000008');
-  sc.skyAtmosphere.show = true;
+  sc.skyAtmosphere.show = false;
   sc.sun.show = false; sc.moon.show = false;
   sc.globe.enableLighting = false;
   sc.globe.baseColor = Cesium.Color.fromCssColorString('#000010');
-  sc.globe.showGroundAtmosphere = true;
-  sc.skyAtmosphere.atmosphereLightIntensity = 5.0;
+  sc.globe.showGroundAtmosphere = false;
   viewer.camera.setView({destination: Cesium.Cartesian3.fromDegrees(5, 20, 22000000)});
-  viewer.resolutionScale = window.devicePixelRatio || 1;
+  viewer.resolutionScale = 0.75;
   billboards = sc.primitives.add(new Cesium.BillboardCollection());
   ringsBC    = sc.primitives.add(new Cesium.BillboardCollection());
 
   sc.requestRenderMode = true;
   sc.maximumRenderTimeChange = Infinity;
+  sc.fog.enabled = false;
+  sc.msaaSamples = 1;
 
   /* Tooltip */
   const tip = document.createElement('div');
